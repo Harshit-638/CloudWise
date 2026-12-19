@@ -5,7 +5,7 @@ import { PROJECT_INFO } from "@/config/cloudwise";
 export const metadata: Metadata = {
   title: `Cost Advisor — ${PROJECT_INFO.name}`,
   description:
-    "Enter and validate your cloud workload specification, 24-hour traffic curve, storage, and residency constraints.",
+    "Enter your workload specification to compare 720-hour costs across On-demand IaaS, Reserved IaaS, PaaS, SaaS, and On-premise, and get transparent recommendations.",
 };
 
 export default function AdvisorPage() {
@@ -17,17 +17,17 @@ export default function AdvisorPage() {
             {PROJECT_INFO.problemStatement}
           </span>
           <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-foreground">
-            Step 3 — Workload Input & Validation
+            Cost Advisor & Recommendations
           </span>
         </div>
 
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Cost Advisor — Workload Input
+          Cloud Cost Advisor & Model Recommendation
         </h1>
         <p className="max-w-3xl text-sm leading-6 text-foreground-muted sm:text-base">
-          Specify your application users, 24-hour RPS traffic profile, storage,
-          monthly egress, and governance requirements. Cost estimation and
-          service recommendations will be added in upcoming steps.
+          Specify your application users, 24-hour RPS traffic curve, storage,
+          monthly egress, and campus/OS constraints to compare all five models
+          over a 720-hour month and save shareable scenarios.
         </p>
       </header>
 

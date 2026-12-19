@@ -18,6 +18,7 @@ import {
   validateWorkloadDraft,
   WORKLOAD_LIMITS,
 } from "@/lib/validation/workload";
+import type { FullEstimateResponse } from "@/types/estimate";
 import type {
   WorkloadDraft,
   WorkloadFieldKey,
@@ -25,6 +26,7 @@ import type {
   WorkloadTemplateId,
   YesNoChoice,
 } from "@/types/workload";
+import { EstimateResults } from "./EstimateResults";
 import { TrafficCurveInput } from "./TrafficCurveInput";
 import { WorkloadReview } from "./WorkloadReview";
 
@@ -55,6 +57,10 @@ export function WorkloadForm() {
   const [submittedOriginLabel, setSubmittedOriginLabel] = useState<
     string | null
   >(null);
+  const [estimateResult, setEstimateResult] =
+    useState<FullEstimateResponse | null>(null);
+  const [isEstimating, setIsEstimating] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   const errorSummaryRef = useRef<HTMLDivElement>(null);
   const reviewRef = useRef<HTMLDivElement>(null);
@@ -73,6 +79,12 @@ export function WorkloadForm() {
     return validation.fieldErrors[field];
   };
 
+  const clearSubmissionOutputs = () => {
+    setSubmittedWorkload(null);
+    setEstimateResult(null);
+    setApiError(null);
+  };
+
   const handleTemplateSelect = (templateId: WorkloadTemplateId) => {
     const cloned = cloneTemplateDraft(templateId);
     if (!cloned) return;
@@ -81,8 +93,8 @@ export function WorkloadForm() {
     setTouchedFields({});
     setTouchedHours({});
     setSubmitAttempted(false);
-    setSubmittedWorkload(null);
     setSubmittedOriginLabel(null);
+    clearSubmissionOutputs();
   };
 
   const handleReset = () => {
@@ -91,8 +103,8 @@ export function WorkloadForm() {
     setTouchedFields({});
     setTouchedHours({});
     setSubmitAttempted(false);
-    setSubmittedWorkload(null);
     setSubmittedOriginLabel(null);
+    clearSubmissionOutputs();
   };
 
   const updateField = <K extends keyof WorkloadDraft>(
@@ -100,7 +112,7 @@ export function WorkloadForm() {
     value: WorkloadDraft[K]
   ) => {
     setDraft((prev) => ({ ...prev, [key]: value }));
-    setSubmittedWorkload(null);
+    clearSubmissionOutputs();
   };
 
   const markFieldTouched = (field: WorkloadFieldKey) => {
@@ -113,7 +125,7 @@ export function WorkloadForm() {
       next[hour] = value;
       return { ...prev, hourlyTraffic: next };
     });
-    setSubmittedWorkload(null);
+    clearSubmissionOutputs();
   };
 
   const handleHourBlur = (hour: number) => {
@@ -129,15 +141,16 @@ export function WorkloadForm() {
       ),
     }));
     setTouchedHours({});
-    setSubmittedWorkload(null);
+    clearSubmissionOutputs();
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitAttempted(true);
+    setApiError(null);
 
     if (!validation.valid || !validation.data) {
-      setSubmittedWorkload(null);
+      clearSubmissionOutputs();
       requestAnimationFrame(() => {
         errorSummaryRef.current?.focus();
       });
@@ -152,9 +165,42 @@ export function WorkloadForm() {
 
     setSubmittedWorkload(validation.data);
     setSubmittedOriginLabel(originLabel);
-    requestAnimationFrame(() => {
-      reviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    setIsEstimating(true);
+
+    try {
+      const response = await fetch("/api/estimate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(validation.data),
+      });
+
+      const payload = (await response.json()) as
+        | FullEstimateResponse
+        | { error?: string };
+
+      if (!response.ok || !("costEstimate" in payload)) {
+        setApiError(
+          "error" in payload && payload.error
+            ? payload.error
+            : "Unable to compute estimate from API."
+        );
+        setEstimateResult(null);
+        return;
+      }
+
+      setEstimateResult(payload);
+      requestAnimationFrame(() => {
+        reviewRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    } catch {
+      setApiError("Network error while calling /api/estimate.");
+      setEstimateResult(null);
+    } finally {
+      setIsEstimating(false);
+    }
   };
 
   const jumpToField = (targetId: string) => {
@@ -186,7 +232,7 @@ export function WorkloadForm() {
       {/* Workload Templates Section */}
       <section
         aria-labelledby="templates-heading"
-        className="card-surface rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6"
+        className="no-print card-surface rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6"
       >
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -255,7 +301,7 @@ export function WorkloadForm() {
       {/* Main Workload Input Form */}
       <section
         aria-labelledby="workload-form-heading"
-        className="card-surface rounded-2xl border border-border-subtle bg-surface p-5 sm:p-8"
+        className="no-print card-surface rounded-2xl border border-border-subtle bg-surface p-5 sm:p-8"
       >
         <div className="mb-6 flex flex-col gap-2 border-b border-border-subtle pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -672,8 +718,8 @@ export function WorkloadForm() {
           {/* Form Actions */}
           <div className="flex flex-col gap-3 border-t border-border-subtle pt-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-foreground-muted">
-              Validates workload inputs in memory only. Cost estimation runs in
-              a future step.
+              Computes 720-hour costs, recommendations, and elasticity metrics
+              via <code className="font-mono">POST /api/estimate</code>.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <button
@@ -686,23 +732,41 @@ export function WorkloadForm() {
               </button>
               <button
                 type="submit"
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+                disabled={isEstimating}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:opacity-60"
               >
                 <CalculatorIcon className="size-4" />
-                <span>Validate Workload Input</span>
+                <span>
+                  {isEstimating
+                    ? "Calculating Estimate..."
+                    : "Calculate Cost & Recommend"}
+                </span>
               </button>
             </div>
           </div>
         </form>
       </section>
 
-      {/* Validated In-Memory Review Output or Empty State */}
-      <div ref={reviewRef}>
-        {submittedWorkload ? (
-          <WorkloadReview
-            workload={submittedWorkload}
-            templateOriginLabel={submittedOriginLabel}
-          />
+      {/* Validated Estimate Results */}
+      <div ref={reviewRef} className="space-y-6">
+        {apiError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xl border border-error/50 bg-error-soft p-4 text-sm font-medium text-error"
+          >
+            <AlertCircleIcon className="mt-0.5 size-5 shrink-0" />
+            <span>{apiError}</span>
+          </div>
+        ) : null}
+
+        {submittedWorkload && estimateResult ? (
+          <>
+            <EstimateResults estimate={estimateResult} />
+            <WorkloadReview
+              workload={submittedWorkload}
+              templateOriginLabel={submittedOriginLabel}
+            />
+          </>
         ) : (
           <section
             aria-label="Validation preview status"
@@ -711,11 +775,11 @@ export function WorkloadForm() {
             <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-accent" />
             <p>
               <strong className="font-semibold text-foreground">
-                No validated workload preview yet.
+                Ready for workload analysis.
               </strong>{" "}
               Fill out the workload fields above (or choose a synthetic template)
-              and click <strong>Validate Workload Input</strong> to inspect your
-              validated input summary in memory.
+              and click <strong>Calculate Cost & Recommend</strong> to compare
+              all five models and view recommendations.
             </p>
           </section>
         )}

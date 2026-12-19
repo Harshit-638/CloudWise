@@ -1,58 +1,75 @@
-import { EmptyState } from "@/components/EmptyState";
-import { DatabaseIcon } from "@/components/Icons";
-import { PROJECT_INFO, ROADMAP_PAGES } from "@/config/cloudwise";
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { ScenariosList } from "@/components/scenarios/ScenariosList";
+import { PROJECT_INFO } from "@/config/cloudwise";
+import { isDatabaseConfigured } from "@/lib/db";
+import { listScenarios, type SavedScenarioRecord } from "@/lib/scenarios";
 
-export default function ScenariosPage() {
-  const page = ROADMAP_PAGES.scenarios;
+export const metadata: Metadata = {
+  title: `Saved Scenarios — ${PROJECT_INFO.name}`,
+  description:
+    "View, compare, and share saved CloudWise scenarios persisted in Neon PostgreSQL.",
+};
+
+async function ScenariosContent() {
+  await connection();
+  const configured = isDatabaseConfigured();
+  let scenarios: SavedScenarioRecord[] = [];
+  let loadError: string | undefined;
+
+  if (configured) {
+    try {
+      scenarios = await listScenarios();
+    } catch (error) {
+      loadError =
+        error instanceof Error
+          ? error.message
+          : "Failed to fetch scenarios from PostgreSQL.";
+    }
+  }
 
   return (
+    <ScenariosList
+      initialScenarios={scenarios}
+      databaseConfigured={configured}
+      loadError={loadError}
+    />
+  );
+}
+
+export default function ScenariosPage() {
+  return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-        <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-foreground">
-          {PROJECT_INFO.problemStatement}
-        </span>
-        <span className="rounded-full bg-amber-soft px-2.5 py-1 text-amber">
-          {page.stage}
-        </span>
-      </div>
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+          <span className="rounded-full bg-accent-soft px-2.5 py-1 text-accent">
+            {PROJECT_INFO.problemStatement}
+          </span>
+          <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-foreground">
+            Neon PostgreSQL Persistence
+          </span>
+        </div>
 
-      <div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          {page.title}
+          Saved Scenarios & Side-by-Side Comparison
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground-muted sm:text-base">
-          {page.subtitle}
+        <p className="max-w-3xl text-sm leading-6 text-foreground-muted sm:text-base">
+          Browse cloud workload scenarios stored in Neon PostgreSQL, compare any
+          two side by side, and open shareable{" "}
+          <code className="font-mono text-xs">/scenario/[id]</code> reports.
         </p>
-      </div>
+      </header>
 
-      <EmptyState
-        icon={<DatabaseIcon className="size-6" />}
-        title="No saved scenarios yet"
-        description="Database persistence is not enabled in Step 2. Once Neon PostgreSQL is connected in a later step, your saved cost estimates and comparisons will appear here."
-        note={`Planned checkpoint: ${page.commitCheckpoint}`}
-        actionLabel="Back to Dashboard"
-        actionHref="/"
-      />
-
-      <section className="card-surface rounded-2xl border border-border-subtle bg-surface p-6">
-        <h2 className="text-sm font-semibold text-foreground">
-          What will ship on this page
-        </h2>
-        <ul className="mt-3 space-y-2">
-          {page.plannedCapabilities.map((cap) => (
-            <li
-              key={cap}
-              className="flex items-start gap-2.5 text-sm leading-6 text-foreground-muted"
-            >
-              <span
-                aria-hidden="true"
-                className="mt-2 size-1.5 shrink-0 rounded-full bg-accent"
-              />
-              <span>{cap}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Suspense
+        fallback={
+          <div className="card-surface animate-pulse rounded-2xl border border-border-subtle bg-surface p-8 text-sm text-foreground-muted">
+            Checking Neon PostgreSQL scenarios...
+          </div>
+        }
+      >
+        <ScenariosContent />
+      </Suspense>
     </div>
   );
 }

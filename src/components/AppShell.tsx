@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { NAV_ITEMS, PROJECT_INFO } from "@/config/cloudwise";
 import {
   ActivityIcon,
@@ -33,12 +33,11 @@ function getNavIcon(id: string) {
 }
 
 function SidebarContent({
-  pathname,
   onNavigate,
 }: {
-  pathname: string;
   onNavigate?: () => void;
 }) {
+  const pathname = usePathname();
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 border-b border-border-subtle px-5 py-4">
@@ -123,9 +122,12 @@ function SidebarContent({
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const sidebarFallback = (
+    <div className="p-5 text-xs text-foreground-muted">Loading menu…</div>
+  );
 
   const openDrawer = () => {
     const dialog = dialogRef.current;
@@ -164,7 +166,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh bg-background text-foreground lg:grid lg:grid-cols-[17.5rem_1fr]">
       {/* Desktop persistent sidebar */}
       <aside className="hidden border-e border-border-subtle bg-surface lg:sticky lg:top-0 lg:block lg:h-dvh">
-        <SidebarContent pathname={pathname} />
+        <Suspense fallback={sidebarFallback}>
+          <SidebarContent />
+        </Suspense>
       </aside>
 
       {/* Mobile navigation drawer using native modal dialog */}
@@ -183,7 +187,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <CloseIcon className="size-4" />
           </button>
-          <SidebarContent pathname={pathname} onNavigate={closeDrawer} />
+          <Suspense fallback={sidebarFallback}>
+            <SidebarContent onNavigate={closeDrawer} />
+          </Suspense>
         </div>
       </dialog>
 

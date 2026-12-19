@@ -30,12 +30,11 @@ export function WorkloadReview({
               id="validated-review-heading"
               className="text-base font-bold text-success"
             >
-              Workload input validated successfully
+              Validated Workload Specification
             </h2>
             <p className="mt-1 text-xs leading-5 text-foreground">
-              In-memory preview only — this scenario has{" "}
-              <strong>not</strong> been saved to a database, and cloud cost
-              calculations or service recommendations are not computed yet.
+              All workload inputs passed validation and were used to generate
+              the 720-hour cost comparison and elasticity summary above.
             </p>
           </div>
         </div>

@@ -92,7 +92,7 @@ const QUICK_ACTIONS = [
       "Configure workload specs and preview how IaaS, PaaS, and SaaS compare across a 720-hour billing month.",
     href: "/advisor",
     cta: "Go to Cost Advisor",
-    badge: "Next Step",
+    badge: "Estimate & Recommend",
     Icon: CalculatorIcon,
   },
   {
@@ -102,7 +102,7 @@ const QUICK_ACTIONS = [
       "Explore 24-hour demand scaling with the 70% target utilisation rule, 1-instance floor, and 1-hour scale-up lag.",
     href: "/simulator",
     cta: "Go to Simulator",
-    badge: "Planned",
+    badge: "24h Scaling Lag",
     Icon: ActivityIcon,
   },
   {
@@ -112,7 +112,7 @@ const QUICK_ACTIONS = [
       "Review persisted workload runs and compare configurations once Neon PostgreSQL storage is connected.",
     href: "/scenarios",
     cta: "Open Saved Scenarios",
-    badge: "Planned",
+    badge: "Neon PostgreSQL",
     Icon: DatabaseIcon,
   },
 ] as const;
