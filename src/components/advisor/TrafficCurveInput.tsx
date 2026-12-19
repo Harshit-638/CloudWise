@@ -89,7 +89,7 @@ export const TRAFFIC_SHAPES: readonly {
   },
   {
     id: "custom",
-    label: "Custom 24-hour",
+    label: "Custom 24-hour traffic",
     description: "Define exact requests per second for each hour.",
   },
 ];
@@ -156,7 +156,7 @@ export function TrafficCurveInput({
     >
       <div>
         <legend className="text-sm font-medium text-foreground">
-          Traffic shape (requests per second){" "}
+          Traffic pattern (requests per second){" "}
           <span className="text-error" aria-hidden="true">
             *
           </span>
@@ -165,7 +165,7 @@ export function TrafficCurveInput({
           id="traffic-curve-help"
           className="mt-0.5 text-xs text-foreground-secondary"
         >
-          Choose a preset 24-hour pattern or customize every hour individually.
+          Pick a 24-hour preset or customize every hour individually.
         </p>
       </div>
 

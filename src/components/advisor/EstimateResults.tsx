@@ -95,21 +95,24 @@ export function EstimateResults({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Print/PDF Report Header (visible in PDF/Print export) */}
-      <div className="print-only border-b border-border pb-4">
+    <div className="space-y-6 print-compact-gap">
+      {/* Print/PDF Report Header (starts right at top of Page 1) */}
+      <div className="print-only border-b border-border pb-3">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-foreground-muted">
-              CloudWise · Cost &amp; Architecture Report
+              CloudWise · Cloud Cost &amp; Architecture Report
             </p>
-            <p className="text-xl font-semibold text-foreground">
+            <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-foreground">
               {workload.workloadName}
-            </p>
+            </h1>
           </div>
           <div className="text-right text-xs text-foreground-muted">
-            <p>720-hour billing month</p>
-            <p>70% target utilization</p>
+            <p className="font-mono tabular-nums">
+              {workload.users.toLocaleString("en-IN")} users ·{" "}
+              {workload.storageGB} GB · {workload.monthlyDataTransferGB} GB/mo
+            </p>
+            <p>720-hour billing month · 70% target utilization</p>
           </div>
         </div>
       </div>
@@ -283,8 +286,8 @@ export function EstimateResults({
           </p>
         </div>
 
-        {/* Desktop / Tablet Data Table (Sales CRM) */}
-        <div className="hidden overflow-x-auto md:block">
+        {/* Desktop / Print Data Table */}
+        <div className="hidden overflow-x-auto md:block print-table-show">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-border-subtle bg-surface-muted text-foreground-muted">
@@ -323,7 +326,7 @@ export function EstimateResults({
                           <StatusBadge tone="success">Lowest cost</StatusBadge>
                         ) : null}
                       </div>
-                      <details className="mt-1.5 group">
+                      <details className="print-hide-summary group mt-1.5">
                         <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[11px] font-medium text-accent hover:text-accent-hover">
                           <span>Calculation note</span>
                           <ChevronDownIcon className="size-3 transition-transform group-open:rotate-180" />
@@ -360,8 +363,8 @@ export function EstimateResults({
           </table>
         </div>
 
-        {/* Mobile Stacked Comparison Cards (< md, zero clipping) */}
-        <div className="divide-y divide-border-subtle md:hidden">
+        {/* Mobile Stacked Comparison Cards (< md, hidden in print) */}
+        <div className="divide-y divide-border-subtle md:hidden print-cards-hide">
           {costEstimate.models.map((model) => {
             const isCheapest =
               model.modelId === costEstimate.cheapestOverall.modelId;
@@ -626,8 +629,8 @@ export function EstimateResults({
       </section>
 
       {/* Advanced Optimization & Break-Even Cards */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <article className="card-surface rounded-xl border border-border-subtle bg-surface p-5">
+      <div className="grid gap-4 lg:grid-cols-3 print-grid-3">
+        <article className="card-surface print-avoid-break rounded-xl border border-border-subtle bg-surface p-5">
           <p className="text-xs font-medium text-accent">
             Mixed Reserved + On-Demand plan
           </p>
@@ -660,7 +663,7 @@ export function EstimateResults({
           </p>
         </article>
 
-        <article className="card-surface rounded-xl border border-border-subtle bg-surface p-5">
+        <article className="card-surface print-avoid-break rounded-xl border border-border-subtle bg-surface p-5">
           <p className="text-xs font-medium text-teal">
             On-premise break-even analysis
           </p>
@@ -680,7 +683,7 @@ export function EstimateResults({
           </p>
         </article>
 
-        <article className="card-surface rounded-xl border border-border-subtle bg-surface p-5">
+        <article className="card-surface print-avoid-break rounded-xl border border-border-subtle bg-surface p-5">
           <p className="text-xs font-medium text-foreground-muted">
             Elasticity snapshot ({elasticity.modelLabel})
           </p>

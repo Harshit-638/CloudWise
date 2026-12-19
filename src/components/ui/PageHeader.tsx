@@ -8,6 +8,7 @@ interface PageHeaderProps {
   description: string;
   actions?: ReactNode;
   meta?: ReactNode;
+  hideOnPrint?: boolean;
 }
 
 export function PageHeader({
@@ -16,9 +17,12 @@ export function PageHeader({
   description,
   actions,
   meta,
+  hideOnPrint = false,
 }: PageHeaderProps) {
   return (
-    <header className="border-b border-border-subtle pb-5">
+    <header
+      className={`border-b border-border-subtle pb-5${hideOnPrint ? " no-print" : ""}`}
+    >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 space-y-1.5">
           <nav

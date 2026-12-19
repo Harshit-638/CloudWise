@@ -41,17 +41,16 @@ async function ScenarioDetailContent({
   const sample = getSampleScenarioById(id);
   if (sample) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 print-compact-gap">
         <PageHeader
           section="Sample scenario"
           title={sample.workloadName}
-          description="Read-only sample cost comparison, architecture recommendation, and 24-hour elasticity profile."
+          description="Sample cost breakdown and scaling profile."
+          hideOnPrint
           meta={
             <div className="flex flex-wrap items-center gap-2.5">
               <StatusBadge tone="neutral">Sample</StatusBadge>
-              <span>
-                Read-only demonstration report — not saved in your estimates
-              </span>
+              <span>Read-only demonstration baseline</span>
             </div>
           }
           actions={
@@ -180,11 +179,12 @@ async function ScenarioDetailContent({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 print-compact-gap">
       <PageHeader
         section="Shared scenario"
         title={scenario.workloadName}
-        description="Complete 720-hour cost comparison, recommendation summary, and 24-hour elasticity profile."
+        description="Monthly cost comparison, recommendation, and scaling profile."
+        hideOnPrint
         meta={
           <div className="flex flex-wrap items-center gap-3">
             <span>

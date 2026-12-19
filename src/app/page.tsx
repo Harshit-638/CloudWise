@@ -6,6 +6,7 @@ import {
   ArrowRightIcon,
   CalculatorIcon,
   DatabaseIcon,
+  LayersIcon,
 } from "@/components/Icons";
 import { SectionHeader } from "@/components/SectionHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -23,26 +24,30 @@ function formatInr(amount: number): string {
 
 const WORKFLOWS = [
   {
-    id: "estimate",
-    title: "Compare workload configurations",
-    description:
-      "Model monthly 720-hour costs across On-demand IaaS, Reserved IaaS, PaaS, SaaS, and On-premises deployments with compute, storage, and transfer separated.",
+    id: "advisor",
+    title: "Cost Advisor",
+    description: "Compare cloud costs across five hosting models.",
     href: "/advisor",
     Icon: CalculatorIcon,
   },
   {
     id: "simulator",
-    title: "Simulate traffic and scaling",
-    description:
-      "Test 24-hour demand curves against fixed peak capacity, inspect 1-hour provisioning lag hours, and quantify monthly scaling savings.",
+    title: "Elasticity Simulator",
+    description: "See how your infrastructure scales hour by hour.",
     href: "/simulator",
     Icon: ActivityIcon,
   },
   {
-    id: "scenarios",
-    title: "Save and share reports",
-    description:
-      "Store estimates, compare architectures side by side, copy shareable report links, and export clean PDF summaries.",
+    id: "compare",
+    title: "Compare Scenarios",
+    description: "Spot cost and capacity differences side by side.",
+    href: "/scenarios",
+    Icon: LayersIcon,
+  },
+  {
+    id: "saved",
+    title: "Saved Estimates",
+    description: "Open, share, and export saved PDF reports.",
     href: "/scenarios",
     Icon: DatabaseIcon,
   },
@@ -54,12 +59,11 @@ async function RecentScenariosBlock() {
   if (!configured) {
     return (
       <div className="card-surface rounded-xl border border-border-subtle bg-surface px-5 py-4 text-sm text-foreground-secondary">
-        Saved estimate persistence is not connected in this environment yet. You
-        can still calculate costs, test elasticity presets, and explore the{" "}
+        Saved estimate persistence is not connected yet. Explore the{" "}
         <Link href="/scenarios" className="font-medium text-accent underline">
-          sample configurations
+          sample baselines
         </Link>{" "}
-        above.
+        or create an estimate in Cost Advisor.
       </div>
     );
   }
@@ -75,7 +79,7 @@ async function RecentScenariosBlock() {
   if (loadFailed) {
     return (
       <div className="card-surface rounded-xl border border-border-subtle bg-surface px-5 py-4 text-sm text-foreground-secondary">
-        Unable to load your saved estimates right now. Visit{" "}
+        Unable to load your saved estimates right now. Open{" "}
         <Link href="/scenarios" className="font-medium text-accent underline">
           Saved Scenarios
         </Link>{" "}
@@ -89,18 +93,17 @@ async function RecentScenariosBlock() {
       <div className="card-surface flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-medium text-foreground">
-            No custom estimates saved yet
+            No saved estimates yet
           </p>
           <p className="mt-0.5 text-xs text-foreground-secondary">
-            Save an estimate from the Cost Advisor to revisit, compare, or share
-            it here.
+            Save an estimate from Cost Advisor to access and share it here.
           </p>
         </div>
         <Link
           href="/scenarios"
           className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-accent hover:text-accent-hover"
         >
-          <span>View saved scenarios</span>
+          <span>View saved estimates</span>
           <ArrowRightIcon className="size-3.5" />
         </Link>
       </div>
@@ -148,14 +151,12 @@ export default function DashboardPage() {
       {/* Hero */}
       <header className="border-b border-border-subtle pb-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl space-y-2">
+          <div className="max-w-xl space-y-1.5">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              Estimate your monthly cloud bill and test auto-scaling.
+              Cloud costs, under control.
             </h1>
             <p className="text-sm leading-6 text-foreground-secondary sm:text-base">
-              Compare On-demand IaaS, Reserved IaaS, PaaS, SaaS, and On-premises
-              hosting side by side over a 720-hour month, then model 24-hour
-              traffic surges before committing budget.
+              Estimate, compare and optimize your cloud infrastructure.
             </p>
           </div>
 
@@ -172,13 +173,13 @@ export default function DashboardPage() {
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
             >
               <ActivityIcon className="size-4" />
-              <span>Open elasticity simulator</span>
+              <span>Open simulator</span>
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Default Assumptions (Compact Horizontal Strip) */}
+      {/* Default Assumptions */}
       <section aria-labelledby="assumptions-heading" className="space-y-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2
@@ -191,7 +192,7 @@ export default function DashboardPage() {
             href="/how-we-decide"
             className="text-xs font-medium text-accent hover:text-accent-hover"
           >
-            See full pricing &amp; rules
+            See pricing &amp; rules
           </Link>
         </div>
 
@@ -212,14 +213,10 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Workflows */}
+      {/* 4 Workflow Cards */}
       <section aria-labelledby="workflows-heading">
-        <SectionHeader
-          id="workflows-heading"
-          title="Workflows"
-          description="Explore cloud pricing, scaling behavior, and saved architectural reports."
-        />
-        <div className="grid gap-4 md:grid-cols-3">
+        <SectionHeader id="workflows-heading" title="Workflows" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {WORKFLOWS.map((workflow) => {
             const Icon = workflow.Icon;
             return (
@@ -228,8 +225,8 @@ export default function DashboardPage() {
                 href={workflow.href}
                 className="group block rounded-xl"
               >
-                <article className="card-surface flex h-full flex-col rounded-xl border border-border-subtle bg-surface p-5 transition-colors group-hover:border-accent">
-                  <div className="flex items-center justify-between gap-2.5">
+                <article className="card-surface flex h-full flex-col rounded-xl border border-border-subtle bg-surface p-4.5 transition-colors group-hover:border-accent">
+                  <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted text-accent">
                         <Icon className="size-4" />
@@ -240,7 +237,7 @@ export default function DashboardPage() {
                     </div>
                     <ArrowRightIcon className="size-4 shrink-0 text-foreground-muted transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
                   </div>
-                  <p className="mt-2.5 text-xs leading-5 text-foreground-secondary">
+                  <p className="mt-2 text-xs leading-5 text-foreground-secondary">
                     {workflow.description}
                   </p>
                 </article>
@@ -250,12 +247,12 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Sample Scenarios (Read-Only Synthetic Demonstrations) */}
+      {/* Sample Scenarios (Read-Only Synthetic Baselines) */}
       <section aria-labelledby="sample-scenarios-heading">
         <SectionHeader
           id="sample-scenarios-heading"
           title="Sample scenarios"
-          description="Read-only synthetic sample reports to inspect how estimates work before saving your own."
+          description="Read-only baselines — separate from your saved estimates."
           action={
             <Link
               href="/scenarios"
@@ -285,7 +282,7 @@ export default function DashboardPage() {
                     <h3 className="mt-2 text-base font-semibold text-foreground group-hover:text-accent">
                       {sample.workloadName.replace(" (Sample)", "")}
                     </h3>
-                    <p className="mt-1 text-xs text-foreground-secondary">
+                    <p className="mt-0.5 text-xs text-foreground-secondary">
                       {sample.subtitle}
                     </p>
                   </div>
@@ -305,7 +302,7 @@ export default function DashboardPage() {
                     </strong>
                   </span>
                   <span className="inline-flex items-center gap-1 font-medium text-accent">
-                    <span>Inspect report</span>
+                    <span>Open report</span>
                     <ArrowRightIcon className="size-3.5" />
                   </span>
                 </div>
@@ -315,12 +312,11 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Real Saved Estimates */}
+      {/* Saved User Scenarios */}
       <section aria-labelledby="recent-scenarios-heading">
         <SectionHeader
           id="recent-scenarios-heading"
-          title="Your saved scenarios"
-          description="Estimates you saved for future reference and team sharing."
+          title="Saved estimates"
           action={
             <Link
               href="/scenarios"
@@ -333,7 +329,7 @@ export default function DashboardPage() {
         <Suspense
           fallback={
             <div className="card-surface rounded-xl border border-border-subtle bg-surface px-5 py-4 text-xs text-foreground-muted">
-              Loading your saved estimates...
+              Loading saved estimates...
             </div>
           }
         >

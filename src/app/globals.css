@@ -156,6 +156,11 @@ dialog.confirm-modal::backdrop {
   display: none;
 }
 
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
 @media print {
   aside,
   header.app-topbar,
@@ -175,12 +180,60 @@ dialog.confirm-modal::backdrop {
     print-color-adjust: exact;
   }
 
+  body > div {
+    display: block !important;
+    min-height: 0 !important;
+  }
+
+  main {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
   .card-surface {
-    break-inside: avoid;
     border-color: #cbd5e1 !important;
     box-shadow: none !important;
   }
 
+  .print-avoid-break,
+  li,
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-table-show {
+    display: block !important;
+    overflow: visible !important;
+  }
+
+  .print-cards-hide {
+    display: none !important;
+  }
+
+  .print-grid-3 {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .print-compact-gap > * + * {
+    margin-top: 12px !important;
+  }
+
+  details.print-hide-summary > summary {
+    display: none !important;
+  }
+
+  details.print-hide-summary > *,
   details > * {
     display: block;
   }

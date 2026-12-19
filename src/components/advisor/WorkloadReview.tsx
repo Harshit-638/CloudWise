@@ -92,7 +92,7 @@ export function WorkloadReview({
           </p>
         </div>
 
-        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-12">
+        <div className="print-avoid-break grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-12">
           {workload.hourlyTraffic.map((rps, hour) => (
             <div
               key={hour}

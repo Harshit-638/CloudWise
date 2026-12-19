@@ -123,13 +123,13 @@ export function ElasticitySimulator({
   const kpiItems: MetricStripItem[] = [
     {
       id: "avg-instances",
-      label: "Avg Instances",
+      label: "Average instances",
       value: `${simulation.avgRequiredInstances}`,
       detail: `Peak ${simulation.fixedPeakInstances} · Min ${simulation.minimumInstances} inst`,
     },
     {
       id: "lag-hours",
-      label: "Lag Hours",
+      label: "SLA breach hours",
       value: `${simulation.underProvisionedHours.length} / 24 hrs`,
       detail:
         simulation.underProvisionedHours.length > 0
@@ -139,14 +139,14 @@ export function ElasticitySimulator({
     },
     {
       id: "idle-waste",
-      label: "Idle Waste",
+      label: "Idle waste",
       value: `${simulation.overProvisioningWastePercent}%`,
       detail: `Fixed peak idle share (${simulation.fixedPeakInstances} × 720h)`,
       tone: simulation.overProvisioningWastePercent > 0 ? "warning" : "default",
     },
     {
       id: "monthly-savings",
-      label: "Monthly Savings",
+      label: "Monthly savings",
       value: formatInr(simulation.scalingSavingsMonthlyInr),
       detail: `${simulation.scalingSavingsPercent}% saved vs. fixed peak`,
       tone: simulation.scalingSavingsMonthlyInr > 0 ? "success" : "default",
@@ -273,8 +273,8 @@ export function ElasticitySimulator({
               24-hour capacity vs. demand timeline
             </h2>
             <p className="text-xs text-foreground-secondary">
-              Available live instances compared with fixed peak provisioning and
-              incoming requests per second.
+              Auto-scaled capacity with 1-hour warmup delay vs. fixed peak
+              provisioning and demand (RPS).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-xs text-foreground-secondary">

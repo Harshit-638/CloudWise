@@ -6,7 +6,7 @@ import { PROJECT_INFO } from "@/config/cloudwise";
 export const metadata: Metadata = {
   title: `Elasticity Simulator — ${PROJECT_INFO.name}`,
   description:
-    "Simulate 24-hour cloud auto-scaling at 70% target utilization with a 1-hour warmup delay.",
+    "See how your infrastructure scales under 70% target utilization and a 1-hour warm-up delay.",
 };
 
 export default function SimulatorPage() {
@@ -14,8 +14,8 @@ export default function SimulatorPage() {
     <div className="space-y-6">
       <PageHeader
         section="Elasticity Simulator"
-        title="24-hour elasticity & scale-up delay simulator"
-        description="Compare fixed peak provisioning against hourly auto-scaling at 70% load with a 1-hour warmup delay."
+        title="See how your infrastructure scales"
+        description="Inspect required instances, 1-hour scale-up delays, SLA breach hours, and scaling savings."
       />
 
       <ElasticitySimulator />

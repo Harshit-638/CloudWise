@@ -11,8 +11,8 @@ import { SAMPLE_SCENARIOS } from "@/lib/sample-scenarios";
 import { listScenarios, type SavedScenarioRecord } from "@/lib/scenarios";
 
 export const metadata: Metadata = {
-  title: `Saved Scenarios — ${PROJECT_INFO.name}`,
-  description: "Save, filter, compare, and share your cloud cost estimates.",
+  title: `Saved Estimates — ${PROJECT_INFO.name}`,
+  description: "Open, compare, share, and manage your cloud cost estimates.",
 };
 
 async function ScenariosContent() {
@@ -30,7 +30,7 @@ async function ScenariosContent() {
         sanitizeDbErrorForLog(error)
       );
       loadError =
-        "Unable to load your saved estimates right now. Please try again shortly.";
+        "Unable to load saved estimates right now. Please try again shortly.";
     }
   }
 
@@ -48,9 +48,9 @@ export default function ScenariosPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        section="Saved scenarios"
-        title="Saved scenarios & comparison"
-        description="Save, filter, and share your estimates."
+        section="Saved Estimates"
+        title="Saved estimates"
+        description="Open, compare, and share your cloud cost reports."
         actions={
           <Link
             href="/advisor"
@@ -65,7 +65,7 @@ export default function ScenariosPage() {
       <Suspense
         fallback={
           <div className="card-surface rounded-xl border border-border-subtle bg-surface p-6 text-sm text-foreground-muted">
-            Loading your saved estimates...
+            Loading saved estimates...
           </div>
         }
       >

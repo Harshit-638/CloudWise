@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 interface SectionHeaderProps {
   id: string;
   title: string;
-  description: string;
+  description?: string;
   action?: ReactNode;
 }
 
@@ -22,7 +22,9 @@ export function SectionHeader({
         >
           {title}
         </h2>
-        <p className="text-sm text-foreground-muted">{description}</p>
+        {description ? (
+          <p className="text-sm text-foreground-muted">{description}</p>
+        ) : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>

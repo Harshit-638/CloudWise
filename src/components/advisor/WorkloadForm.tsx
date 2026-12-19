@@ -308,7 +308,7 @@ export function WorkloadForm() {
   return (
     <div className="space-y-8">
       {/* Desktop Two-Column Split: Form Left + Sticky Live Preview Right */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="no-print grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start xl:grid-cols-[minmax(0,1fr)_400px]">
         {/* Left: Workload Form */}
         <section
           aria-labelledby="workload-form-heading"
@@ -334,7 +334,7 @@ export function WorkloadForm() {
                   ) : null}
                 </div>
                 <p className="text-xs text-foreground-secondary">
-                  Load a typical application profile or start from scratch below.
+                  Choose a starter profile or enter your workload below.
                 </p>
               </div>
 
@@ -407,13 +407,13 @@ export function WorkloadForm() {
               </div>
             ) : null}
 
-            {/* Group 1: Workload Identity & Scale */}
+            {/* Group 1: Workload Details */}
             <div className="space-y-4 p-5 sm:p-6">
               <h2
                 id="workload-form-heading"
                 className="text-sm font-semibold text-foreground"
               >
-                1. Workload identity &amp; scale
+                1. Workload details
               </h2>
 
               <div className="grid gap-5 md:grid-cols-2">
@@ -520,10 +520,10 @@ export function WorkloadForm() {
               </div>
             </div>
 
-            {/* Group 2: Traffic Shape */}
+            {/* Group 2: Traffic Pattern */}
             <div className="space-y-3 p-5 sm:p-6">
               <h2 className="text-sm font-semibold text-foreground">
-                2. Traffic shape
+                2. Traffic pattern
               </h2>
               <TrafficCurveInput
                 values={draft.hourlyTraffic}
@@ -541,10 +541,10 @@ export function WorkloadForm() {
               />
             </div>
 
-            {/* Group 3: Storage, Egress & Hosting Constraints */}
-            <div className="space-y-5 p-5 sm:p-6">
+            {/* Group 3: Storage and Data Transfer */}
+            <div className="space-y-4 p-5 sm:p-6">
               <h2 className="text-sm font-semibold text-foreground">
-                3. Storage, data transfer &amp; hosting requirements
+                3. Storage and data transfer
               </h2>
 
               <div className="grid gap-5 md:grid-cols-2">
@@ -648,6 +648,13 @@ export function WorkloadForm() {
                   ) : null}
                 </div>
               </div>
+            </div>
+
+            {/* Group 4: Infrastructure Preferences */}
+            <div className="space-y-4 p-5 sm:p-6">
+              <h2 className="text-sm font-semibold text-foreground">
+                4. Infrastructure preferences
+              </h2>
 
               <div className="grid gap-5 md:grid-cols-2">
                 <fieldset
@@ -904,7 +911,7 @@ export function WorkloadForm() {
 
               <p className="text-[11px] leading-4 text-foreground-muted">
                 Click <strong className="text-foreground">Calculate Estimate</strong>{" "}
-                to unlock the full breakdown, PDF export, and save/share options.
+                for full breakdowns, PDF export, and sharing.
               </p>
             </div>
           ) : (
@@ -932,7 +939,7 @@ export function WorkloadForm() {
       </div>
 
       {/* Full Submitted Estimate Results */}
-      <div ref={reviewRef} className="space-y-6">
+      <div ref={reviewRef} className="print-compact-gap space-y-6">
         {apiError ? (
           <div
             role="alert"

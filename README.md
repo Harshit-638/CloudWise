@@ -106,7 +106,31 @@ CloudWise connects to Neon PostgreSQL via `@neondatabase/serverless` (`src/lib/d
 
 All built-in workload templates (`Internal Portal`, `E-commerce App`), Traffic Shapes (`Steady`, `Business Hours`, `Evening Peak`), simulator presets (`Business Hours (Office App)`, `E-commerce App`, `High-Spike Burst`), and read-only sample scenarios (`src/lib/sample-scenarios.ts`) use **illustrative synthetic sample RPS curves** and do not represent real production or institutional telemetry.
 
-## 12. Test Results
+## 12. Proof of Zero Cost
+
+CloudWise operates strictly on zero-cost / free-tier infrastructure with no payment methods or paid add-ons enabled:
+
+- **Vercel Hobby Plan (₹0 / $0):** Serverless Next.js hosting and preview/production deployments within free Hobby quotas.
+- **Neon Free Tier (₹0 / $0):** Serverless PostgreSQL database (`@neondatabase/serverless`) within free compute/storage limits; application also handles unconfigured databases gracefully without paid fallbacks.
+- **Open-Source Stack (₹0 / $0):** Built exclusively with Next.js, React, TypeScript, Tailwind CSS, and browser native `window.print()` PDF generation — zero paid third-party SaaS APIs, chart licenses, or AI token billing.
+
+## 13. Scaling to 800 Users
+
+### A. Workload Sizing Model — 800 Active Application Users
+
+- CloudWise can calculate cost and architecture estimates for a customer workload containing **800 users**, well within the workload input validation range of `1–1,000,000` users.
+- Under the SaaS pricing model, compute cost scales by user count using the official `₹150/user/month` rate (`800 × ₹150 = ₹1,20,000/month`), plus applicable storage (`₹2/GB/month`) and outbound data transfer (`₹5/GB`) charges.
+- Under IaaS and PaaS models, required instances depend on the 24-hour request rate profile (RPS), instance capacity, and the `70%` target utilization rule (`max(1, ceil(RPS / (capacity × 0.70)))`), rather than active user count alone.
+- These figures are **deterministic cost-model calculations** derived from the official rate card and formulas—not measured runtime performance benchmarks.
+
+### B. Application Architecture Readiness — Not Load-Tested
+
+- CloudWise uses stateless Next.js App Router pages and API route handlers (`POST /api/estimate`, `GET /api/scenarios`, `/api/scenarios/[id]`) with in-memory cost, recommendation, and elasticity evaluation.
+- Database persistence uses `@neondatabase/serverless` (`neon(url)`), which issues HTTP-based PostgreSQL queries rather than relying on long-lived traditional TCP connection pools, with parameterized SQL and transient error retries.
+- **Load-testing disclaimer:** An actual **800-concurrent-visitor load test has not been performed** against this deployment.
+- Free-tier limits apply: **Vercel Hobby** and **Neon Free Tier** quotas, rate limits, cold starts, and resource constraints govern production traffic, so 800 simultaneous visitors, response latencies, throughput, uptime, and database capacity are **not guaranteed**.
+
+## 14. Test Results
 
 Run locally:
 
@@ -119,18 +143,18 @@ npm run build
 
 - Automated unit tests (`npm test`): **36 tests** covering workload validation (15 cases), cost engine & SaaS rate-card assumptions (10 cases), recommendation & elasticity logic (7 cases), and database config & transient retry/redaction handling (4 cases).
 
-## 13. Demo Walkthrough Checklist
+## 15. Demo Walkthrough Checklist
 
-1. **Dashboard (`/`):** Verify hero, compact default assumptions (`70%`, `1`, `1 hr`, `720 hrs`), workflows, read-only `Sample` cards, and your saved scenarios section.
-2. **Cost Advisor (`/advisor`):** Test traffic shapes (`Steady`, `Business Hours`, `Evening Peak`, `Custom 24-hour` / `Fine-tune hourly traffic`), templates `Internal Portal` (`Private IaaS / On-Premise`, `Private Cloud`, `₹13,166.67`) and `E-commerce App` (`IaaS (Reserved)`, `Public Cloud`, `₹13,256`), sticky live preview, 5-model table, Mixed Plan (`₹12,248`), and Break-Even (`526.32 months`).
+1. **Dashboard (`/`):** Verify hero (`Cloud costs, under control.`), compact default assumptions (`70%`, `1`, `1 hr`, `720 hrs`), workflows, read-only `Sample` cards, and your saved estimates section.
+2. **Cost Advisor (`/advisor`):** Test traffic presets (`Steady`, `Business Hours`, `Evening Peak`, `Custom 24-hour traffic` / `Fine-tune hourly traffic`), templates `Internal Portal` (`Private IaaS / On-Premise`, `Private Cloud`, `₹13,166.67`) and `E-commerce App` (`IaaS (Reserved)`, `Public Cloud`, `₹13,256`), sticky live preview, 5-model table, Mixed Plan (`₹12,248`), and Break-Even (`526.32 months`).
 3. **Elasticity Simulator (`/simulator`):** Switch presets (`Business Hours (Office App)`, `E-commerce App`, `High-Spike Burst`) and instance types to inspect the 1-hour scale-up lag (`[12, 18]` on `E-commerce App`), hourly shortfall table, and monthly savings (`₹2,400/mo`).
-4. **Saved Scenarios & Comparison (`/scenarios`, `/scenario/[id]`):** Compare read-only sample scenarios side by side or save custom estimates to Neon, share/copy `/scenario/[id]`, and export PDF via `Export PDF / Print`.
-5. **How We Decide & Health (`/how-we-decide`, `/health`):** Review core assumptions, sizing/delay formulas, 9-row rate card, service/deployment models, and verify `GET /health` JSON (`roll_no`, `problem`, live `commit`).
+4. **Saved Estimates & Comparison (`/scenarios`, `/scenario/[id]`):** Compare read-only sample scenarios side by side or save custom estimates to Neon, share/copy `/scenario/[id]`, and export PDF via `Export PDF / Print report`.
+5. **How We Decide & Health (`/how-we-decide`, `/health`):** Review core assumptions, sizing/delay formulas, 9-row rate card, service/deployment models, important limitations, and verify `GET /health` JSON (`roll_no`, `problem`, live `commit`).
 
-## 14. AI Tools and Usage Declaration
+## 16. AI Tools and Usage Declaration
 
 AI coding assistance was used as a pair-programming tool during implementation of UI components, TypeScript scaffolding, and unit test generation. All official CloudWise formulas, rate-card values, architectural choices, and verification checks were reviewed, tested, and validated directly in this repository.
 
-## 15. Own-Work Declaration
+## 17. Own-Work Declaration
 
 I declare that this CloudWise project submission (`Problem 2 — CloudWise`, Roll Number `2500320100547`) represents my own academic work for Fundamental Cloud Computing (`25VA302`), using only the official course parameters and permitted free-tier technologies.

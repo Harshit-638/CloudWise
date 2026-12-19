@@ -481,6 +481,54 @@ export default function HowWeDecidePage() {
           })}
         </div>
       </section>
+
+      {/* 6. Important Limitations */}
+      <section
+        aria-labelledby="limitations-heading"
+        className="card-surface rounded-xl border border-border-subtle bg-surface p-5 sm:p-6"
+      >
+        <h2
+          id="limitations-heading"
+          className="text-base font-semibold tracking-tight text-foreground"
+        >
+          6. Important limitations
+        </h2>
+        <p className="mt-1 text-xs text-foreground-secondary">
+          Modeling boundaries applied across every CloudWise estimate so options
+          remain directly comparable.
+        </p>
+        <ul className="mt-4 grid gap-3 text-xs leading-5 text-foreground-secondary sm:grid-cols-2">
+          <li className="rounded-lg border border-border-subtle bg-surface-muted p-3.5">
+            <strong className="block font-medium text-foreground">
+              Fixed 720-hour billing month
+            </strong>
+            Monthly totals project the 24-hour traffic profile uniformly across 30
+            days (720 hours) without seasonal spikes or weekday/weekend variance.
+          </li>
+          <li className="rounded-lg border border-border-subtle bg-surface-muted p-3.5">
+            <strong className="block font-medium text-foreground">
+              Deterministic 1-hour scale-up delay
+            </strong>
+            Auto-scaling reacts at 1-hour boundaries above 70% utilization; actual
+            production burst mitigation (such as pre-warming or sub-minute autoscaling)
+            is not modeled.
+          </li>
+          <li className="rounded-lg border border-border-subtle bg-surface-muted p-3.5">
+            <strong className="block font-medium text-foreground">
+              Uniform rate-card storage &amp; transfer
+            </strong>
+            Storage (₹2/GB/month) and outbound transfer (₹5/GB) are added equally
+            to all five options rather than assuming provider-bundled quotas.
+          </li>
+          <li className="rounded-lg border border-border-subtle bg-surface-muted p-3.5">
+            <strong className="block font-medium text-foreground">
+              Synthetic baseline templates
+            </strong>
+            Built-in starter profiles use synthetic hourly curves for rapid
+            exploration and are not real production telemetry.
+          </li>
+        </ul>
+      </section>
     </div>
   );
 }
