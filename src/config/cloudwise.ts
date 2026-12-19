@@ -63,16 +63,16 @@ export const RATE_CARD = {
 
 export const PROJECT_INFO = {
   name: "CloudWise",
-  title: "Intelligent Cloud Service Model & Cost Advisor",
+  title: "Cloud Cost & Architecture Advisor",
   shortDescription:
-    "Compare cloud service models, estimate monthly costs and understand elastic scaling.",
+    "Estimate your monthly cloud bill and test auto-scaling.",
   student: "Harshit Sharma",
   rollNumber: CLOUDWISE_CONFIG.rollNo,
   problemNumber: CLOUDWISE_CONFIG.problem,
-  problemStatement: `Problem ${CLOUDWISE_CONFIG.problem} — CloudWise`,
-  subject: "Fundamental Cloud Computing (25VA302)",
-  subjectCode: "25VA302",
-  stage: "Problem 2 — Complete Advisor",
+  problemStatement: "Cloud Cost Advisor",
+  subject: "Cloud Cost & Architecture Advisor",
+  subjectCode: "CloudWise",
+  stage: "Cloud Cost Advisor",
   repositoryUrl: "https://github.com/Harshit-638/CloudWise",
 } as const;
 
@@ -121,7 +121,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     id: "dashboard",
     label: "Dashboard",
     href: "/",
-    description: "Project overview, cloud models, and official parameters",
+    description: "Overview, default assumptions, and sample estimates",
   },
   {
     id: "advisor",
@@ -139,13 +139,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     id: "scenarios",
     label: "Saved Scenarios",
     href: "/scenarios",
-    description: "Persisted Neon PostgreSQL runs and side-by-side comparison",
+    description: "Saved estimates, sample baselines, and side-by-side comparison",
   },
   {
     id: "how-we-decide",
     label: "How We Decide",
     href: "/how-we-decide",
-    description: "Transparent scoring rules, formulas, and assumptions",
+    description: "Assumptions, scaling rules, and pricing table",
   },
 ];
 
@@ -184,7 +184,7 @@ export const SERVICE_MODELS: readonly ServiceModelInfo[] = [
       "Networking",
     ],
     bestFor:
-      "Web apps, REST APIs, and student or startup teams prioritizing delivery speed.",
+      "Web apps, REST APIs, and engineering teams prioritizing delivery speed.",
     costProfile:
       "Moderate runtime cost with lower DevOps overhead and built-in platform scaling.",
   },
@@ -224,7 +224,7 @@ export const DEPLOYMENT_MODELS: readonly DeploymentModelInfo[] = [
     controlLevel: "Standard (shared responsibility)",
     costModel: "Zero CapEx · pure OpEx",
     idealFor:
-      "Variable traffic, fast launches, student prototypes, and global web apps.",
+      "Variable traffic, fast launches, agile teams, and global web apps.",
   },
   {
     id: "private",
@@ -264,25 +264,25 @@ export const DEPLOYMENT_MODELS: readonly DeploymentModelInfo[] = [
 export const OFFICIAL_PARAM_CARDS = [
   {
     id: "utilisation",
-    label: "Target Utilisation",
+    label: "Target utilization",
     value: `${Math.round(CLOUDWISE_CONFIG.targetUtilisation * 100)}%`,
     detail: "Autoscaling threshold before adding capacity",
   },
   {
     id: "min-instances",
-    label: "Minimum Instances",
+    label: "Minimum instances",
     value: String(CLOUDWISE_CONFIG.minimumInstances),
     detail: "Baseline floor kept active during low demand",
   },
   {
     id: "scale-delay",
-    label: "Scale-Up Delay",
+    label: "Scale-up delay",
     value: `${CLOUDWISE_CONFIG.scaleUpDelayHours} hr`,
     detail: "Provisioning lag between trigger and live node",
   },
   {
     id: "month-duration",
-    label: "Month Duration",
+    label: "Billing month",
     value: `${CLOUDWISE_CONFIG.monthHours} hrs`,
     detail: "Standard 30-day billing horizon (30 × 24)",
   },

@@ -4,9 +4,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PROJECT_INFO } from "@/config/cloudwise";
 
 export const metadata: Metadata = {
-  title: `Cost Advisor — ${PROJECT_INFO.name}`,
+  title: `Estimate Costs — ${PROJECT_INFO.name}`,
   description:
-    "Enter your workload specification to compare 720-hour costs across On-demand IaaS, Reserved IaaS, PaaS, SaaS, and On-premise, and get transparent recommendations.",
+    "Configure your workload users, traffic shape, storage, transfer, and hosting requirements to estimate 720-hour cloud costs.",
 };
 
 export default function AdvisorPage() {
@@ -14,8 +14,8 @@ export default function AdvisorPage() {
     <div className="space-y-6">
       <PageHeader
         section="Cost Advisor"
-        title="Workload specification & cost advisor"
-        description="Configure your user base, 24-hour RPS profile, storage, outbound transfer, and governance constraints to compare all five models over 720 hours."
+        title="Estimate your cloud costs"
+        description="Configure your user base, traffic pattern, storage, data transfer, and hosting requirements to compare five cloud options over a 720-hour billing month."
       />
 
       <WorkloadForm />

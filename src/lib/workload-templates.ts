@@ -1,18 +1,18 @@
 import type { WorkloadTemplate, WorkloadTemplateId } from "../types/workload";
 
 export const SYNTHETIC_DATA_DISCLAIMER =
-  "Illustrative synthetic sample data only — traffic curves are classroom examples and do not represent real ABES or institutional production telemetry.";
+  "Sample synthetic traffic profile for cost & elasticity modeling.";
 
 export const WORKLOAD_TEMPLATES: readonly WorkloadTemplate[] = [
   {
     id: "college-erp",
-    name: "College ERP",
-    category: "Academic Portal · Daytime Peak",
+    name: "Internal Portal",
+    category: "Business Hours · Daytime Peak",
     summary:
-      "Campus attendance, timetable, and exam portal with peak daytime activity and on-campus residency requirement.",
+      "Internal portal and enterprise operations app with daytime activity and on-premises data residency.",
     disclaimer: SYNTHETIC_DATA_DISCLAIMER,
     draft: {
-      workloadName: "College ERP Portal (Sample)",
+      workloadName: "Internal Portal",
       users: "3500",
       // 24 illustrative synthetic RPS values (00:00 to 23:00)
       hourlyTraffic: [
@@ -49,13 +49,13 @@ export const WORKLOAD_TEMPLATES: readonly WorkloadTemplate[] = [
   },
   {
     id: "food-delivery",
-    name: "Food Delivery",
-    category: "Consumer App · Lunch & Dinner Spikes",
+    name: "E-commerce App",
+    category: "Consumer Storefront · Midday & Evening Spikes",
     summary:
-      "On-demand ordering platform with twin meal-time bursts during lunch (12:00–14:00) and dinner (19:00–21:00).",
+      "On-demand storefront platform with twin peak bursts during midday and evening traffic.",
     disclaimer: SYNTHETIC_DATA_DISCLAIMER,
     draft: {
-      workloadName: "Food Delivery Platform (Sample)",
+      workloadName: "E-commerce App",
       users: "12000",
       // 24 illustrative synthetic RPS values (00:00 to 23:00)
       hourlyTraffic: [

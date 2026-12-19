@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertCircleIcon, CheckCircleIcon } from "@/components/Icons";
+import { AlertCircleIcon } from "@/components/Icons";
 import { MetricStrip, type MetricStripItem } from "@/components/ui/MetricStrip";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ELASTICITY_MODELS, simulateElasticity } from "@/lib/engine/elasticity";
@@ -9,10 +9,7 @@ import {
   formatHourLabel,
   validateHourTrafficValue,
 } from "@/lib/validation/workload";
-import {
-  SYNTHETIC_DATA_DISCLAIMER,
-  WORKLOAD_TEMPLATES,
-} from "@/lib/workload-templates";
+import { WORKLOAD_TEMPLATES } from "@/lib/workload-templates";
 import type { ElasticityModelId } from "@/types/estimate";
 
 const INR_INT_FORMAT = new Intl.NumberFormat("en-IN", {
@@ -28,6 +25,25 @@ function formatInr(amount: number): string {
     ? INR_INT_FORMAT.format(amount)
     : INR_DEC_FORMAT.format(amount);
   return `₹${formatted}`;
+}
+
+function formatInstanceOptionLabel(id: ElasticityModelId): string {
+  switch (id) {
+    case "iaas-small":
+      return "IaaS Small — ₹4/hr (100 RPS max)";
+    case "iaas-medium":
+      return "IaaS Medium — ₹8/hr (200 RPS max)";
+    case "iaas-large":
+      return "IaaS Large — ₹16/hr (400 RPS max)";
+    case "paas":
+      return "PaaS — ₹6/hr (150 RPS max)";
+  }
+}
+
+function formatPresetLabel(id: string): string {
+  if (id === "college-erp") return "Business Hours (Office App)";
+  if (id === "food-delivery") return "E-commerce App";
+  return id;
 }
 
 type PresetId = "college-erp" | "food-delivery" | "high-spike" | "custom";
@@ -106,35 +122,33 @@ export function ElasticitySimulator({
 
   const kpiItems: MetricStripItem[] = [
     {
-      id: "peak-vs-avg",
-      label: "Fixed peak vs avg elastic",
-      value: `${simulation.fixedPeakInstances} vs ${simulation.avgRequiredInstances}`,
-      detail: `Min floor ${simulation.minimumInstances} · Peak ${simulation.maxRequiredInstances} inst`,
+      id: "avg-instances",
+      label: "Avg Instances",
+      value: `${simulation.avgRequiredInstances}`,
+      detail: `Peak ${simulation.fixedPeakInstances} · Min ${simulation.minimumInstances} inst`,
     },
     {
       id: "lag-hours",
-      label: "1-hr delay shortfall hours",
+      label: "Lag Hours",
       value: `${simulation.underProvisionedHours.length} / 24 hrs`,
       detail:
         simulation.underProvisionedHours.length > 0
-          ? `Lag at ${simulation.underProvisionedHourLabels.join(", ")}`
+          ? `Shortfall at ${simulation.underProvisionedHourLabels.join(", ")}`
           : "No capacity shortfall",
       tone: simulation.underProvisionedHours.length > 0 ? "danger" : "success",
     },
     {
-      id: "waste",
-      label: "Over-provisioning waste",
+      id: "idle-waste",
+      label: "Idle Waste",
       value: `${simulation.overProvisioningWastePercent}%`,
-      detail: `Idle share at flat peak (${simulation.fixedPeakInstances} × 720h)`,
+      detail: `Fixed peak idle share (${simulation.fixedPeakInstances} × 720h)`,
       tone: simulation.overProvisioningWastePercent > 0 ? "warning" : "default",
     },
     {
-      id: "savings",
-      label: "Monthly scaling savings",
+      id: "monthly-savings",
+      label: "Monthly Savings",
       value: formatInr(simulation.scalingSavingsMonthlyInr),
-      detail: `${simulation.scalingSavingsPercent}% saved (${formatInr(
-        simulation.fixedPeakMonthlyComputeInr
-      )} → ${formatInr(simulation.delayedElasticMonthlyComputeInr)})`,
+      detail: `${simulation.scalingSavingsPercent}% saved vs. fixed peak`,
       tone: simulation.scalingSavingsMonthlyInr > 0 ? "success" : "default",
     },
   ];
@@ -158,15 +172,15 @@ export function ElasticitySimulator({
     .join(" ");
 
   return (
-    <div className="space-y-6">
-      {/* Toolbar: Presets + Model Selector */}
-      <section className="card-surface rounded-xl border border-border-subtle bg-surface p-5">
-        <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr] lg:items-start">
+    <div className="space-y-5">
+      {/* Compact Controls Toolbar */}
+      <section className="card-surface rounded-xl border border-border-subtle bg-surface p-4 sm:p-5">
+        <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr] lg:items-center">
           <div>
-            <p className="text-sm font-semibold text-foreground">
-              1. 24-hour traffic profile
+            <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
+              Traffic preset
             </p>
-            <div className="mt-2.5 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               {WORKLOAD_TEMPLATES.map((tpl) => {
                 const isActive = activePresetId === tpl.id;
                 return (
@@ -181,7 +195,7 @@ export function ElasticitySimulator({
                         : "border-border bg-surface text-foreground hover:bg-surface-muted"
                     }`}
                   >
-                    {tpl.name}
+                    {formatPresetLabel(tpl.id)}
                   </button>
                 );
               })}
@@ -201,34 +215,29 @@ export function ElasticitySimulator({
                 <StatusBadge tone="neutral">Custom edited</StatusBadge>
               ) : null}
             </div>
-            <p className="mt-2 text-xs text-foreground-muted">
-              {SYNTHETIC_DATA_DISCLAIMER}
-            </p>
           </div>
 
           <div>
             <label
               htmlFor="elasticity-model-select"
-              className="block text-sm font-semibold text-foreground"
+              className="block text-xs font-semibold uppercase tracking-wide text-foreground-muted"
             >
-              2. Instance tier / service model
+              Instance type
             </label>
             <select
               id="elasticity-model-select"
               value={modelId}
               onChange={(e) => setModelId(e.target.value as ElasticityModelId)}
-              className="mt-2.5 min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground"
+              className="mt-2 min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground"
             >
               {ELASTICITY_MODELS.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {`${m.label} — ₹${m.hourlyPriceInr}/hr · ${m.capacityRps} RPS (${Math.round(
-                    m.capacityRps * 0.7
-                  )} RPS @ 70%)`}
+                  {formatInstanceOptionLabel(m.id)}
                 </option>
               ))}
             </select>
-            <p className="mt-1.5 font-mono text-[11px] text-foreground-muted">
-              max(1, ceil(RPS / (capacity × 0.70))) · 1-hr scale-up delay
+            <p className="mt-1.5 text-xs text-foreground-muted">
+              Auto-scales at 70% load with a 1-hour warmup delay.
             </p>
           </div>
         </div>
@@ -250,13 +259,13 @@ export function ElasticitySimulator({
         </div>
       ) : null}
 
-      {/* Compact 4-Column KPI Strip */}
+      {/* Compact KPI Strip */}
       <MetricStrip
         items={kpiItems}
         ariaLabel="Elasticity simulation summary metrics"
       />
 
-      {/* Primary 24-Hour Timeline Chart (Above Fold on Desktop) */}
+      {/* 24-Hour Capacity vs Demand Timeline Chart (Placed High on Page) */}
       <section className="card-surface rounded-xl border border-border-subtle bg-surface p-5 sm:p-6">
         <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -264,8 +273,8 @@ export function ElasticitySimulator({
               24-hour capacity vs. demand timeline
             </h2>
             <p className="text-xs text-foreground-secondary">
-              Available live instances (after 1h delay) compared with required
-              capacity, fixed peak provisioning, and incoming RPS curve.
+              Available live instances compared with fixed peak provisioning and
+              incoming requests per second.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-xs text-foreground-secondary">
@@ -275,7 +284,7 @@ export function ElasticitySimulator({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2.5 rounded-sm bg-error" />
-              Under-provisioned (1h lag)
+              Shortfall (1h lag)
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-0.5 w-4 border-t-2 border-dashed border-amber" />
@@ -283,7 +292,7 @@ export function ElasticitySimulator({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-0.5 w-4 bg-foreground" />
-              Traffic (RPS)
+              Demand (RPS)
             </span>
           </div>
         </div>
@@ -294,9 +303,8 @@ export function ElasticitySimulator({
               viewBox="0 0 720 192"
               className="h-56 w-full overflow-visible"
               role="img"
-              aria-label={`24-hour instance provisioning chart showing fixed peak ${simulation.fixedPeakInstances} instances and ${simulation.underProvisionedHours.length} under-provisioned hours`}
+              aria-label={`24-hour instance provisioning chart showing fixed peak ${simulation.fixedPeakInstances} instances and ${simulation.underProvisionedHours.length} shortfall hours`}
             >
-              {/* Left Y-axis labels (Instances) */}
               <text
                 x="32"
                 y={chartTop + 4}
@@ -324,100 +332,97 @@ export function ElasticitySimulator({
                 0
               </text>
 
-              {/* Right Y-axis labels (RPS) */}
               <text
-                x="688"
+                x={chartRight + 6}
                 y={chartTop + 4}
                 textAnchor="start"
                 className="fill-foreground-muted font-mono text-[10px]"
               >
-                {`${Math.round(maxTrafficRps)}`}
+                {Math.round(maxTrafficRps)} RPS
               </text>
               <text
-                x="688"
+                x={chartRight + 6}
                 y={chartBottom + 3}
                 textAnchor="start"
                 className="fill-foreground-muted font-mono text-[10px]"
               >
-                RPS
+                0 RPS
               </text>
 
-              {/* Horizontal gridlines */}
-              <line
-                x1={chartLeft}
-                y1={Math.round(chartTop + chartHeight / 2)}
-                x2={chartRight}
-                y2={Math.round(chartTop + chartHeight / 2)}
-                stroke="currentColor"
-                strokeWidth="1"
-                className="text-border-subtle"
-              />
-
-              {/* Fixed Peak reference line */}
               <line
                 x1={chartLeft}
                 y1={chartTop}
                 x2={chartRight}
                 y2={chartTop}
-                stroke="currentColor"
-                strokeDasharray="6 4"
-                strokeWidth="1.5"
-                className="text-amber"
+                stroke="#e2e8f0"
+                strokeDasharray="3 3"
               />
-
-              {/* Baseline */}
+              <line
+                x1={chartLeft}
+                y1={Math.round(chartTop + chartHeight / 2)}
+                x2={chartRight}
+                y2={Math.round(chartTop + chartHeight / 2)}
+                stroke="#e2e8f0"
+                strokeDasharray="3 3"
+              />
               <line
                 x1={chartLeft}
                 y1={chartBottom}
                 x2={chartRight}
                 y2={chartBottom}
-                stroke="currentColor"
-                strokeWidth="1"
-                className="text-border"
+                stroke="#cbd5e1"
+              />
+
+              <line
+                x1={chartLeft}
+                y1={Math.round(
+                  chartBottom -
+                    (simulation.fixedPeakInstances / maxInstances) * chartHeight
+                )}
+                x2={chartRight}
+                y2={Math.round(
+                  chartBottom -
+                    (simulation.fixedPeakInstances / maxInstances) * chartHeight
+                )}
+                stroke="#b45309"
+                strokeWidth="1.5"
+                strokeDasharray="6 4"
               />
 
               {simulation.hourlyTimeline.map((point, index) => {
-                const slotX = Math.round(chartLeft + index * slotWidth + 3);
-                const barWidth = Math.max(12, Math.round(slotWidth - 6));
-                const reqHeight = Math.max(
-                  8,
-                  Math.round(
-                    (point.requiredInstances / maxInstances) * chartHeight
-                  )
+                const slotX = chartLeft + index * slotWidth;
+                const barWidth = Math.max(8, Math.floor((slotWidth - 8) / 2));
+                const reqHeight = Math.round(
+                  (point.requiredInstances / maxInstances) * chartHeight
                 );
-                const actualHeight = Math.max(
-                  8,
-                  Math.round(
-                    (point.actualInstances / maxInstances) * chartHeight
-                  )
+                const actHeight = Math.round(
+                  (point.actualInstances / maxInstances) * chartHeight
                 );
-                const reqY = chartBottom - reqHeight;
-                const actualY = chartBottom - actualHeight;
-                const reqTooltip = `${point.hourLabel}: Required ${point.requiredInstances} vs Available ${point.actualInstances} (Shortfall ${point.shortfallInstances})`;
-                const actTooltip = `${point.hourLabel}: ${point.rps} RPS | Available ${point.actualInstances} / Required ${point.requiredInstances}`;
+                const reqTooltip = `${point.hourLabel} Required: ${point.requiredInstances} inst (${point.rps} RPS)`;
+                const actTooltip = `${point.hourLabel} Available: ${point.actualInstances} inst (${point.actualCapacityRps} RPS effective)${
+                  point.isUnderProvisioned
+                    ? ` — Shortfall: -${point.shortfallInstances} inst`
+                    : ""
+                }`;
 
                 return (
                   <g key={point.hour}>
-                    {point.isUnderProvisioned ? (
-                      <rect
-                        x={slotX}
-                        y={reqY}
-                        width={barWidth}
-                        height={reqHeight}
-                        rx={3}
-                        className="fill-error/15 stroke-error"
-                        strokeWidth="1.2"
-                      >
-                        <title>{reqTooltip}</title>
-                      </rect>
-                    ) : null}
-
                     <rect
-                      x={slotX}
-                      y={actualY}
+                      x={Math.round(slotX + 3)}
+                      y={chartBottom - reqHeight}
                       width={barWidth}
-                      height={actualHeight}
-                      rx={3}
+                      height={reqHeight}
+                      rx={2}
+                      className="fill-slate-300"
+                    >
+                      <title>{reqTooltip}</title>
+                    </rect>
+                    <rect
+                      x={Math.round(slotX + 5 + barWidth)}
+                      y={chartBottom - actHeight}
+                      width={barWidth}
+                      height={actHeight}
+                      rx={2}
                       className={
                         point.isUnderProvisioned ? "fill-error" : "fill-accent"
                       }
@@ -427,7 +432,7 @@ export function ElasticitySimulator({
 
                     {index % 2 === 0 ? (
                       <text
-                        x={Math.round(slotX + barWidth / 2)}
+                        x={Math.round(slotX + barWidth + 4)}
                         y="182"
                         textAnchor="middle"
                         className="fill-foreground-muted font-mono text-[10px]"
@@ -439,7 +444,6 @@ export function ElasticitySimulator({
                 );
               })}
 
-              {/* Actual Traffic (RPS) overlay line */}
               <polyline
                 fill="none"
                 stroke="currentColor"
@@ -454,38 +458,32 @@ export function ElasticitySimulator({
         </div>
       </section>
 
-      {/* Editable 24-Hour RPS Table (md+) & Stacked Mobile Cards (< md) */}
+      {/* Compact Scrollable Hourly Table Across All Screen Sizes */}
       <section className="card-surface overflow-hidden rounded-xl border border-border-subtle bg-surface">
         <div className="border-b border-border-subtle px-5 py-4 sm:px-6">
           <h2 className="text-base font-semibold text-foreground">
-            Hour-by-hour elasticity breakdown (editable RPS)
+            Hourly capacity &amp; shortfall schedule
           </h2>
           <p className="mt-0.5 text-xs text-foreground-secondary">
-            Modify any hour’s request rate to see how sudden spikes trigger the
-            1-hour scale-up delay.
+            Edit any hour&apos;s demand (RPS) inline to inspect required vs.
+            available capacity under the 1-hour warmup delay.
           </p>
         </div>
 
-        {/* Desktop / Tablet Table */}
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-left text-xs">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-border-subtle bg-surface-muted text-foreground-muted">
                 <th className="px-5 py-2.5 font-medium">Hour</th>
-                <th className="px-3 py-2.5 font-medium">Traffic (RPS)</th>
-                <th className="px-3 py-2.5 text-right font-medium">Required</th>
+                <th className="px-3 py-2.5 font-medium">Demand (RPS)</th>
                 <th className="px-3 py-2.5 text-right font-medium">
-                  Available (1h lag)
+                  Required Instances
                 </th>
                 <th className="px-3 py-2.5 text-right font-medium">
-                  Fixed peak
-                </th>
-                <th className="px-3 py-2.5 font-medium">Status</th>
-                <th className="px-3 py-2.5 text-right font-medium">
-                  Elastic / hr
+                  Available Capacity
                 </th>
                 <th className="px-5 py-2.5 text-right font-medium">
-                  Fixed / hr
+                  Shortfall
                 </th>
               </tr>
             </thead>
@@ -501,7 +499,7 @@ export function ElasticitySimulator({
                     key={row.hour}
                     className={
                       row.isUnderProvisioned
-                        ? "bg-error-soft/45"
+                        ? "bg-amber-soft/50"
                         : "hover:bg-surface-muted/60"
                     }
                   >
@@ -510,7 +508,7 @@ export function ElasticitySimulator({
                     </td>
                     <td className="px-3 py-1.5">
                       <label htmlFor={`sim-hour-${row.hour}`} className="sr-only">
-                        Traffic RPS at {row.hourLabel}
+                        Demand RPS at {row.hourLabel}
                       </label>
                       <input
                         id={`sim-hour-${row.hour}`}
@@ -532,123 +530,28 @@ export function ElasticitySimulator({
                     <td className="px-3 py-2 text-right font-mono font-medium tabular-nums text-foreground">
                       {row.requiredInstances}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-foreground">
-                      {row.actualInstances}
+                    <td className="px-3 py-2 text-right font-mono tabular-nums text-foreground">
+                      <span className="font-semibold">{row.actualInstances}</span>{" "}
+                      <span className="text-foreground-muted">
+                        ({row.actualCapacityRps} RPS)
+                      </span>
                     </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums text-foreground-muted">
-                      {row.fixedPeakInstances}
-                    </td>
-                    <td className="px-3 py-2">
+                    <td className="px-5 py-2 text-right">
                       {row.isUnderProvisioned ? (
                         <StatusBadge tone="danger">
-                          <AlertCircleIcon className="size-3 shrink-0" />
-                          <span>Lag (-{row.shortfallInstances} inst)</span>
+                          -{row.shortfallInstances} inst lag
                         </StatusBadge>
                       ) : (
-                        <StatusBadge tone="success">
-                          <CheckCircleIcon className="size-3 shrink-0" />
-                          <span>Covered</span>
-                        </StatusBadge>
+                        <span className="font-mono text-foreground-muted">
+                          —
+                        </span>
                       )}
-                    </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums text-foreground">
-                      {formatInr(row.actualHourlyCostInr)}
-                    </td>
-                    <td className="px-5 py-2 text-right font-mono tabular-nums text-foreground-muted">
-                      {formatInr(row.fixedHourlyCostInr)}
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-        </div>
-
-        {/* Mobile Editable List (< md) */}
-        <div className="divide-y divide-border-subtle md:hidden">
-          {simulation.hourlyTimeline.map((row) => {
-            const cellCheck = validateHourTrafficValue(
-              rawHours[row.hour] ?? ""
-            );
-            const cellInvalid = cellCheck.error !== undefined;
-
-            return (
-              <div
-                key={row.hour}
-                className={`space-y-2 p-4 ${
-                  row.isUnderProvisioned ? "bg-error-soft/40" : ""
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
-                    {row.hourLabel}
-                  </span>
-                  {row.isUnderProvisioned ? (
-                    <StatusBadge tone="danger">
-                      Lag (-{row.shortfallInstances} inst)
-                    </StatusBadge>
-                  ) : (
-                    <StatusBadge tone="success">Covered</StatusBadge>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <label
-                      htmlFor={`sim-mobile-hour-${row.hour}`}
-                      className="block text-[11px] text-foreground-muted"
-                    >
-                      Traffic (RPS)
-                    </label>
-                    <input
-                      id={`sim-mobile-hour-${row.hour}`}
-                      type="text"
-                      inputMode="decimal"
-                      value={rawHours[row.hour] ?? ""}
-                      onChange={(e) => {
-                        const next = [...rawHours];
-                        next[row.hour] = e.target.value;
-                        setRawHours(next);
-                        setActivePresetId("custom");
-                      }}
-                      aria-invalid={cellInvalid ? "true" : "false"}
-                      className={`mt-1 min-h-10 w-full rounded-md border bg-surface px-2.5 py-1.5 font-mono text-base tabular-nums text-foreground ${
-                        cellInvalid ? "border-error" : "border-border"
-                      }`}
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 rounded-lg border border-border-subtle bg-surface-muted p-2">
-                    <div>
-                      <p className="text-[10px] text-foreground-muted">Req</p>
-                      <p className="font-mono font-semibold tabular-nums text-foreground">
-                        {row.requiredInstances}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-foreground-muted">Live</p>
-                      <p className="font-mono font-semibold tabular-nums text-foreground">
-                        {row.actualInstances}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-foreground-muted">
-                        Elastic
-                      </p>
-                      <p className="font-mono tabular-nums text-foreground">
-                        {formatInr(row.actualHourlyCostInr)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-foreground-muted">Fixed</p>
-                      <p className="font-mono tabular-nums text-foreground-muted">
-                        {formatInr(row.fixedHourlyCostInr)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
         </div>
       </section>
     </div>

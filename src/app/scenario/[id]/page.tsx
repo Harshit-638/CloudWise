@@ -8,13 +8,15 @@ import { AlertCircleIcon, ArrowRightIcon } from "@/components/Icons";
 import { CopyLinkButton } from "@/components/scenarios/CopyLinkButton";
 import { PrintReportButton } from "@/components/scenarios/PrintReportButton";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { PROJECT_INFO } from "@/config/cloudwise";
 import { isDatabaseConfigured, sanitizeDbErrorForLog } from "@/lib/db";
+import { getSampleScenarioById } from "@/lib/sample-scenarios";
 import { getScenarioById, isValidScenarioId } from "@/lib/scenarios";
 
 export const metadata: Metadata = {
   title: `Shared Scenario — ${PROJECT_INFO.name}`,
-  description: "Shareable CloudWise scenario report and cost comparison.",
+  description: "Shareable CloudWise cost estimate and architecture report.",
 };
 
 function formatSavedTimestamp(isoString: string): string {
@@ -35,6 +37,50 @@ async function ScenarioDetailContent({
   await connection();
   const { id } = await params;
 
+  // Read-only synthetic sample reports
+  const sample = getSampleScenarioById(id);
+  if (sample) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          section="Sample scenario"
+          title={sample.workloadName}
+          description="Read-only sample cost comparison, architecture recommendation, and 24-hour elasticity profile."
+          meta={
+            <div className="flex flex-wrap items-center gap-2.5">
+              <StatusBadge tone="neutral">Sample</StatusBadge>
+              <span>
+                Read-only demonstration report — not saved in your estimates
+              </span>
+            </div>
+          }
+          actions={
+            <>
+              <CopyLinkButton
+                href={`/scenario/${sample.id}`}
+                label="Copy share link"
+              />
+              <PrintReportButton />
+              <Link
+                href="/scenarios"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
+              >
+                <span>All scenarios</span>
+                <ArrowRightIcon className="size-4" />
+              </Link>
+            </>
+          }
+        />
+
+        <EstimateResults estimate={sample.estimate} isSample />
+        <WorkloadReview
+          workload={sample.workload}
+          templateOriginLabel="Sample baseline"
+        />
+      </div>
+    );
+  }
+
   if (!isValidScenarioId(id)) {
     return (
       <section className="card-surface rounded-xl border border-error/35 bg-surface p-8 text-center">
@@ -44,11 +90,11 @@ async function ScenarioDetailContent({
         </h1>
         <p className="mt-2 text-sm text-foreground-secondary">
           The scenario identifier <code className="font-mono">{id}</code> is
-          not a valid UUID.
+          not a valid scenario reference.
         </p>
         <Link
           href="/scenarios"
-          className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
+          className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
         >
           <span>View saved scenarios</span>
           <ArrowRightIcon className="size-4" />
@@ -62,18 +108,17 @@ async function ScenarioDetailContent({
       <section className="card-surface rounded-xl border border-amber/35 bg-surface p-8 text-center">
         <AlertCircleIcon className="mx-auto size-8 text-amber" />
         <h1 className="mt-3 text-lg font-semibold text-foreground">
-          Database not configured
+          Saved estimates unavailable
         </h1>
         <p className="mt-2 text-sm text-foreground-secondary">
-          Shared scenario lookup requires{" "}
-          <code className="font-mono">DATABASE_URL</code> (Neon PostgreSQL) to
-          be configured in the environment.
+          Database storage is not connected in this environment yet. You can
+          still run cost estimates and explore sample scenarios.
         </p>
         <Link
           href="/advisor"
-          className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
+          className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
         >
-          <span>Open cost advisor</span>
+          <span>Create cost estimate</span>
           <ArrowRightIcon className="size-4" />
         </Link>
       </section>
@@ -90,7 +135,7 @@ async function ScenarioDetailContent({
       sanitizeDbErrorForLog(error)
     );
     dbError =
-      "Unable to connect to the database while loading this scenario. Please try again shortly.";
+      "Unable to load this scenario right now. Please try again shortly.";
   }
 
   if (dbError) {
@@ -98,12 +143,12 @@ async function ScenarioDetailContent({
       <section className="card-surface rounded-xl border border-error/35 bg-surface p-8 text-center">
         <AlertCircleIcon className="mx-auto size-8 text-error" />
         <h1 className="mt-3 text-lg font-semibold text-foreground">
-          Unable to connect to database
+          Unable to load scenario
         </h1>
         <p className="mt-2 text-sm text-foreground-secondary">{dbError}</p>
         <Link
           href="/scenarios"
-          className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
+          className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
         >
           <span>Back to saved scenarios</span>
           <ArrowRightIcon className="size-4" />
@@ -125,7 +170,7 @@ async function ScenarioDetailContent({
         </p>
         <Link
           href="/scenarios"
-          className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
+          className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
         >
           <span>Back to saved scenarios</span>
           <ArrowRightIcon className="size-4" />
@@ -139,7 +184,7 @@ async function ScenarioDetailContent({
       <PageHeader
         section="Shared scenario"
         title={scenario.workloadName}
-        description="Complete 720-hour cost comparison, rule-based service recommendation, and 24-hour elasticity profile retrieved from Neon PostgreSQL."
+        description="Complete 720-hour cost comparison, recommendation summary, and 24-hour elasticity profile."
         meta={
           <div className="flex flex-wrap items-center gap-3">
             <span>
@@ -161,7 +206,7 @@ async function ScenarioDetailContent({
             <PrintReportButton />
             <Link
               href="/scenarios"
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
             >
               <span>All scenarios</span>
               <ArrowRightIcon className="size-4" />
@@ -173,7 +218,7 @@ async function ScenarioDetailContent({
       <EstimateResults estimate={scenario.estimate} />
       <WorkloadReview
         workload={scenario.workload}
-        templateOriginLabel="Loaded from Neon PostgreSQL"
+        templateOriginLabel="Saved estimate"
       />
     </div>
   );
@@ -188,7 +233,7 @@ export default function SharedScenarioPage({
     <Suspense
       fallback={
         <div className="card-surface rounded-xl border border-border-subtle bg-surface p-8 text-sm text-foreground-muted">
-          Loading saved scenario report...
+          Loading scenario report...
         </div>
       }
     >

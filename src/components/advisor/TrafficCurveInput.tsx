@@ -1,14 +1,105 @@
 "use client";
 
-import { AlertCircleIcon } from "@/components/Icons";
+import { AlertCircleIcon, ChevronDownIcon } from "@/components/Icons";
 import {
   formatHourLabel,
   validateHourTrafficValue,
   WORKLOAD_LIMITS,
 } from "@/lib/validation/workload";
 
+export type TrafficShapeId =
+  | "steady"
+  | "business-hours"
+  | "evening-peak"
+  | "custom";
+
+export const TRAFFIC_SHAPES: readonly {
+  id: TrafficShapeId;
+  label: string;
+  description: string;
+  hours?: readonly string[];
+}[] = [
+  {
+    id: "steady",
+    label: "Steady",
+    description: "Consistent 25 RPS baseline across all 24 hours.",
+    hours: Array.from({ length: 24 }, () => "25"),
+  },
+  {
+    id: "business-hours",
+    label: "Business Hours",
+    description: "Daytime office ramp peaking near 50 RPS midday.",
+    hours: [
+      "3",
+      "2",
+      "2",
+      "2",
+      "3",
+      "6",
+      "14",
+      "28",
+      "42",
+      "48",
+      "50",
+      "46",
+      "38",
+      "44",
+      "48",
+      "42",
+      "32",
+      "20",
+      "12",
+      "8",
+      "6",
+      "5",
+      "4",
+      "3",
+    ],
+  },
+  {
+    id: "evening-peak",
+    label: "Evening Peak",
+    description: "Storefront pattern rising to 110 RPS in evening hours.",
+    hours: [
+      "12",
+      "8",
+      "5",
+      "4",
+      "4",
+      "6",
+      "10",
+      "18",
+      "26",
+      "32",
+      "38",
+      "52",
+      "65",
+      "55",
+      "42",
+      "36",
+      "44",
+      "68",
+      "92",
+      "110",
+      "96",
+      "68",
+      "36",
+      "18",
+    ],
+  },
+  {
+    id: "custom",
+    label: "Custom 24-hour",
+    description: "Define exact requests per second for each hour.",
+  },
+];
+
 interface TrafficCurveInputProps {
   values: string[];
+  selectedShape: TrafficShapeId;
+  customOpen: boolean;
+  onSelectShape: (shape: TrafficShapeId) => void;
+  onToggleCustom: () => void;
   hourlyErrors: Record<number, string>;
   sectionError?: string;
   submitAttempted: boolean;
@@ -20,6 +111,10 @@ interface TrafficCurveInputProps {
 
 export function TrafficCurveInput({
   values,
+  selectedShape,
+  customOpen,
+  onSelectShape,
+  onToggleCustom,
   hourlyErrors,
   sectionError,
   submitAttempted,
@@ -46,6 +141,10 @@ export function TrafficCurveInput({
       ? validPoints.reduce((acc, v) => acc + v, 0) / validPoints.length
       : null;
 
+  const hasAnyHourError = Object.keys(hourlyErrors).length > 0;
+  const isPanelExpanded =
+    selectedShape === "custom" || customOpen || (submitAttempted && hasAnyHourError);
+
   return (
     <fieldset
       aria-describedby={
@@ -55,30 +154,48 @@ export function TrafficCurveInput({
       }
       className="space-y-4 rounded-xl border border-border-subtle bg-surface-muted p-4 sm:p-5"
     >
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <legend className="text-sm font-semibold text-foreground">
-            24-hour traffic curve (requests per second){" "}
-            <span className="text-error" aria-hidden="true">
-              *
-            </span>
-          </legend>
-          <p
-            id="traffic-curve-help"
-            className="mt-0.5 text-xs text-foreground-secondary"
-          >
-            Enter all 24 hourly values from 00:00 to 23:00 (decimals allowed,
-            minimum 0).
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onClearAllHours}
-          className="min-h-11 self-start rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface-muted sm:min-h-9 sm:py-1.5 sm:self-auto"
+      <div>
+        <legend className="text-sm font-medium text-foreground">
+          Traffic shape (requests per second){" "}
+          <span className="text-error" aria-hidden="true">
+            *
+          </span>
+        </legend>
+        <p
+          id="traffic-curve-help"
+          className="mt-0.5 text-xs text-foreground-secondary"
         >
-          Clear 24 hours
-        </button>
+          Choose a preset 24-hour pattern or customize every hour individually.
+        </p>
+      </div>
+
+      {/* 4 Traffic Shape Pills */}
+      <div
+        role="group"
+        aria-label="Traffic shape presets"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+      >
+        {TRAFFIC_SHAPES.map((shape) => {
+          const isActive = selectedShape === shape.id;
+          return (
+            <button
+              key={shape.id}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => onSelectShape(shape.id)}
+              className={`flex min-h-11 flex-col items-start justify-center rounded-lg border px-3 py-2 text-left transition-colors ${
+                isActive
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-border bg-surface text-foreground hover:bg-surface-muted"
+              }`}
+            >
+              <span className="text-xs font-semibold">{shape.label}</span>
+              <span className="mt-0.5 line-clamp-1 text-[11px] text-foreground-muted">
+                {shape.id === "custom" ? "Edit all 24h" : shape.hours ? `Peak ${Math.max(...shape.hours.map(Number))} RPS` : ""}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {sectionError ? (
@@ -92,103 +209,99 @@ export function TrafficCurveInput({
         </div>
       ) : null}
 
-      {/* Live 24-Hour Traffic Preview Chart */}
-      <div className="rounded-lg border border-border-subtle bg-surface p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+      {/* Live 24-Hour Preview Chart */}
+      <div className="rounded-lg border border-border-subtle bg-surface p-3.5">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-medium text-foreground">
-            Traffic curve preview
+            24-hour demand preview ({validPoints.length}/24 hours)
           </span>
-          <div className="flex flex-wrap items-center gap-4 text-foreground-muted">
-            <span>
-              Valid:{" "}
-              <strong className="font-mono font-medium tabular-nums text-foreground">
-                {validPoints.length}/24
-              </strong>
-            </span>
-            <span>
-              Peak:{" "}
-              <strong className="font-mono font-medium tabular-nums text-foreground">
-                {peakRps !== null ? `${peakRps.toFixed(1)} RPS` : "—"}
-              </strong>
-            </span>
-            <span>
-              Mean:{" "}
-              <strong className="font-mono font-medium tabular-nums text-foreground">
-                {avgRps !== null ? `${avgRps.toFixed(1)} RPS` : "—"}
-              </strong>
-            </span>
-          </div>
+          <span className="font-mono tabular-nums text-foreground-muted">
+            {peakRps !== null && avgRps !== null
+              ? `Peak ${peakRps} RPS · Avg ${avgRps.toFixed(1)} RPS`
+              : "No valid hours entered"}
+          </span>
         </div>
 
         {validPoints.length === 0 ? (
-          <div className="flex h-24 items-center justify-center rounded-lg border border-dashed border-border-subtle bg-surface-muted px-4 text-center text-xs text-foreground-muted">
-            Enter hourly values below or pick a template above to preview the
-            24-hour curve.
-          </div>
+          <p className="py-5 text-center text-xs text-foreground-muted">
+            Select a traffic shape or expand Fine-tune hourly traffic to plot
+            the 24-hour curve.
+          </p>
         ) : (
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <svg
-              viewBox="0 0 520 112"
-              className="h-28 w-full overflow-visible"
+              viewBox="0 0 516 106"
+              className="h-24 w-full overflow-visible"
               role="img"
-              aria-label={`24-hour traffic preview bar chart with ${validPoints.length} valid hours entered and peak ${peakRps?.toFixed(1)} requests per second`}
+              aria-label="24-hour traffic curve preview in requests per second"
             >
-              {/* Y-axis reference labels */}
               <text
-                x="0"
-                y="14"
+                x="30"
+                y="12"
+                textAnchor="end"
                 className="fill-foreground-muted font-mono text-[9px]"
               >
-                {maxRps.toFixed(0)}
+                {maxRps}
               </text>
               <text
-                x="0"
+                x="30"
+                y="54"
+                textAnchor="end"
+                className="fill-foreground-muted font-mono text-[9px]"
+              >
+                {Math.round(maxRps / 2)}
+              </text>
+              <text
+                x="30"
                 y="98"
+                textAnchor="end"
                 className="fill-foreground-muted font-mono text-[9px]"
               >
                 0
               </text>
+
               <line
                 x1="36"
-                y1="10"
-                x2="520"
-                y2="10"
-                stroke="currentColor"
+                y1="9"
+                x2="516"
+                y2="9"
+                stroke="#e2e8f0"
                 strokeDasharray="3 3"
-                className="text-border-subtle"
-                strokeWidth="1"
               />
               <line
                 x1="36"
-                y1="100"
-                x2="520"
-                y2="100"
-                stroke="currentColor"
-                className="text-border"
-                strokeWidth="1"
+                y1="52"
+                x2="516"
+                y2="52"
+                stroke="#e2e8f0"
+                strokeDasharray="3 3"
               />
+              <line x1="36" y1="98" x2="516" y2="98" stroke="#cbd5e1" />
+
               {parsedPreview.map((value, hour) => {
-                const slot = (520 - 36) / 24;
+                const slot = 480 / 24;
+                const width = slot - 4;
                 const x = 36 + hour * slot + 2;
-                const width = Math.max(8, slot - 4);
                 if (value === null) {
                   return (
                     <rect
                       key={hour}
                       x={x}
-                      y={96}
+                      y={92}
                       width={width}
-                      height={4}
-                      rx={1}
+                      height={6}
+                      rx={1.5}
                       className="fill-border"
-                    />
+                    >
+                      <title>{`${formatHourLabel(hour)}: missing or invalid`}</title>
+                    </rect>
                   );
                 }
                 const barHeight = Math.max(
-                  4,
-                  Math.round((value / maxRps) * 88)
+                  value > 0 ? 4 : 1.5,
+                  Math.round((value / maxRps) * 86)
                 );
-                const y = 100 - barHeight;
+                const y = 98 - barHeight;
                 return (
                   <rect
                     key={hour}
@@ -199,9 +312,7 @@ export function TrafficCurveInput({
                     rx={2}
                     className="fill-accent"
                   >
-                    <title>
-                      {formatHourLabel(hour)}: {value} RPS
-                    </title>
+                    <title>{`${formatHourLabel(hour)}: ${value} RPS`}</title>
                   </rect>
                 );
               })}
@@ -217,64 +328,101 @@ export function TrafficCurveInput({
         )}
       </div>
 
-      {/* 24-Hour Visible Grid */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
-        {Array.from({ length: WORKLOAD_LIMITS.hoursCount }, (_, hour) => {
-          const inputId = `traffic-hour-${String(hour).padStart(2, "0")}`;
-          const errorId = `${inputId}-error`;
-          const rawValue = values[hour] ?? "";
-          const error = hourlyErrors[hour];
-          const showError =
-            Boolean(error) && Boolean(touchedHours[hour] || submitAttempted);
+      {/* Expandable Toggle for Custom 24-Hour Inputs */}
+      <div className="space-y-3">
+        <button
+          type="button"
+          aria-expanded={isPanelExpanded}
+          aria-controls="fine-tune-hourly-panel"
+          onClick={onToggleCustom}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface-muted"
+        >
+          <span>Fine-tune hourly traffic</span>
+          <ChevronDownIcon
+            className={`size-4 transition-transform ${
+              isPanelExpanded ? "rotate-180" : ""
+            }`}
+          />
+        </button>
 
-          return (
-            <div
-              key={hour}
-              className={`rounded-lg border p-2 transition-colors ${
-                showError
-                  ? "border-error bg-error-soft/50"
-                  : "border-border-subtle bg-surface"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-1">
-                <label
-                  htmlFor={inputId}
-                  className="font-mono text-xs font-medium text-foreground"
-                >
-                  {formatHourLabel(hour)}
-                </label>
-                <span className="text-[11px] text-foreground-muted">RPS</span>
-              </div>
-
-              <input
-                id={inputId}
-                name={inputId}
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                value={rawValue}
-                onChange={(e) => onHourChange(hour, e.target.value)}
-                onBlur={() => onHourBlur(hour)}
-                aria-invalid={showError ? "true" : "false"}
-                aria-describedby={showError ? errorId : undefined}
-                placeholder="0.0"
-                className={`mt-1 min-h-11 w-full rounded-md border bg-surface px-2.5 py-1 font-mono text-base tabular-nums text-foreground placeholder:text-foreground-muted/60 sm:text-sm ${
-                  showError ? "border-error" : "border-border"
-                }`}
-              />
-
-              {showError ? (
-                <p
-                  id={errorId}
-                  className="mt-1 flex items-center gap-1 text-[11px] font-medium text-error"
-                >
-                  <AlertCircleIcon className="size-3 shrink-0" />
-                  <span>{error}</span>
-                </p>
-              ) : null}
+        {isPanelExpanded ? (
+          <div id="fine-tune-hourly-panel" className="space-y-3 pt-1">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-foreground-secondary">
+                Edit individual hourly demand values (00:00 to 23:00, RPS).
+              </p>
+              <button
+                type="button"
+                onClick={onClearAllHours}
+                className="min-h-11 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface-muted sm:min-h-9 sm:py-1.5"
+              >
+                Clear 24 hours
+              </button>
             </div>
-          );
-        })}
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+              {Array.from({ length: WORKLOAD_LIMITS.hoursCount }, (_, hour) => {
+                const inputId = `traffic-hour-${String(hour).padStart(2, "0")}`;
+                const errorId = `${inputId}-error`;
+                const rawValue = values[hour] ?? "";
+                const error = hourlyErrors[hour];
+                const showError =
+                  Boolean(error) &&
+                  Boolean(touchedHours[hour] || submitAttempted);
+
+                return (
+                  <div
+                    key={hour}
+                    className={`rounded-lg border p-2 transition-colors ${
+                      showError
+                        ? "border-error bg-error-soft/50"
+                        : "border-border-subtle bg-surface"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <label
+                        htmlFor={inputId}
+                        className="font-mono text-xs font-medium text-foreground"
+                      >
+                        {formatHourLabel(hour)}
+                      </label>
+                      <span className="text-[11px] text-foreground-muted">
+                        RPS
+                      </span>
+                    </div>
+
+                    <input
+                      id={inputId}
+                      name={inputId}
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={rawValue}
+                      onChange={(e) => onHourChange(hour, e.target.value)}
+                      onBlur={() => onHourBlur(hour)}
+                      aria-invalid={showError ? "true" : "false"}
+                      aria-describedby={showError ? errorId : undefined}
+                      placeholder="0.0"
+                      className={`mt-1 min-h-11 w-full rounded-md border bg-surface px-2.5 py-1 font-mono text-base tabular-nums text-foreground placeholder:text-foreground-muted/60 sm:text-sm ${
+                        showError ? "border-error" : "border-border"
+                      }`}
+                    />
+
+                    {showError ? (
+                      <p
+                        id={errorId}
+                        className="mt-1 flex items-center gap-1 text-[11px] font-medium text-error"
+                      >
+                        <AlertCircleIcon className="size-3 shrink-0" />
+                        <span>{error}</span>
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
       </div>
     </fieldset>
   );

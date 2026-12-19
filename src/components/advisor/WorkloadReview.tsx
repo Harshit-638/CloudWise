@@ -75,7 +75,7 @@ export function WorkloadReview({
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-foreground-muted">Campus residency</dt>
+          <dt className="text-xs text-foreground-muted">On-premises residency</dt>
           <dd className="mt-0.5 text-sm font-medium text-foreground">
             {workload.mustStayOnCampus ? "Yes" : "No"}
           </dd>

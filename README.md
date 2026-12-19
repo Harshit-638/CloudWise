@@ -1,10 +1,8 @@
-# CloudWise — Intelligent Cloud Service Model & Cost Advisor
-
-Individual hackathon project for **Fundamental Cloud Computing (25VA302)**.
+# CloudWise — Cloud Cost & Architecture Advisor
 
 ## 1. Project Overview
 
-CloudWise helps developers, students, and IT teams compare cloud service models (**IaaS**, **PaaS**, **SaaS**) and deployment models (**Public**, **Private**, **Hybrid**, **Community**), estimate 720-hour monthly costs using a standardized rate card, understand why a specific model is recommended, and simulate 24-hour autoscaling elasticity under a 1-hour scale-up delay.
+CloudWise helps developers and engineering teams compare cloud service models (**IaaS**, **PaaS**, **SaaS**) and deployment models (**Public**, **Private**, **Hybrid**, **Community**), estimate 720-hour monthly costs using a transparent rate card, inspect rule-based architecture recommendations, and simulate 24-hour autoscaling elasticity under a 1-hour scale-up delay.
 
 ## 2. Student & Problem Identification
 
@@ -106,7 +104,7 @@ CloudWise connects to Neon PostgreSQL via `@neondatabase/serverless` (`src/lib/d
 
 ## 11. Synthetic Data Disclaimer
 
-All built-in traffic templates (`College ERP`, `Food Delivery`, and the simulator `High-Spike Burst` preset in `src/lib/workload-templates.ts`) use **illustrative synthetic sample RPS curves** created solely for classroom demonstration. They do not represent real ABES Engineering College or external production telemetry.
+All built-in workload templates (`Internal Portal`, `E-commerce App`), Traffic Shapes (`Steady`, `Business Hours`, `Evening Peak`), simulator presets (`Business Hours (Office App)`, `E-commerce App`, `High-Spike Burst`), and read-only sample scenarios (`src/lib/sample-scenarios.ts`) use **illustrative synthetic sample RPS curves** and do not represent real production or institutional telemetry.
 
 ## 12. Test Results
 
@@ -123,11 +121,11 @@ npm run build
 
 ## 13. Demo Walkthrough Checklist
 
-1. **Dashboard (`/`):** Verify IaaS/PaaS/SaaS, deployment models, official parameters (`70%`, `1`, `1h`, `720h`), and live recent scenarios.
-2. **Cost Advisor (`/advisor`):** Load `College ERP` (`Private IaaS / On-Premise`, `Private Cloud`, `₹13,166.67`) and `Food Delivery` (`IaaS (Reserved)`, `Public Cloud`, `₹13,256`), edit an hour, inspect 5-model costs, Mixed Plan (`₹12,248`), and Break-Even (`526.32 months`).
-3. **Elasticity Simulator (`/simulator`):** Switch presets (`aria-pressed`) and VM tiers to inspect the 1-hour scale-up delay shortfall (`[12, 18]` on Food Delivery) and idle waste savings (`₹2,400/mo`).
-4. **Neon Persistence & Comparison (`/scenarios`, `/scenario/[id]`):** Save two scenarios, compare side-by-side, share/copy `/scenario/[id]`, and export PDF via `Export PDF / Print`.
-5. **Health & Methodology (`/health`, `/how-we-decide`):** Verify `GET /health` JSON (`roll_no`, `problem`, live `commit`) and rate-card rules.
+1. **Dashboard (`/`):** Verify hero, compact default assumptions (`70%`, `1`, `1 hr`, `720 hrs`), workflows, read-only `Sample` cards, and your saved scenarios section.
+2. **Cost Advisor (`/advisor`):** Test traffic shapes (`Steady`, `Business Hours`, `Evening Peak`, `Custom 24-hour` / `Fine-tune hourly traffic`), templates `Internal Portal` (`Private IaaS / On-Premise`, `Private Cloud`, `₹13,166.67`) and `E-commerce App` (`IaaS (Reserved)`, `Public Cloud`, `₹13,256`), sticky live preview, 5-model table, Mixed Plan (`₹12,248`), and Break-Even (`526.32 months`).
+3. **Elasticity Simulator (`/simulator`):** Switch presets (`Business Hours (Office App)`, `E-commerce App`, `High-Spike Burst`) and instance types to inspect the 1-hour scale-up lag (`[12, 18]` on `E-commerce App`), hourly shortfall table, and monthly savings (`₹2,400/mo`).
+4. **Saved Scenarios & Comparison (`/scenarios`, `/scenario/[id]`):** Compare read-only sample scenarios side by side or save custom estimates to Neon, share/copy `/scenario/[id]`, and export PDF via `Export PDF / Print`.
+5. **How We Decide & Health (`/how-we-decide`, `/health`):** Review core assumptions, sizing/delay formulas, 9-row rate card, service/deployment models, and verify `GET /health` JSON (`roll_no`, `problem`, live `commit`).
 
 ## 14. AI Tools and Usage Declaration
 

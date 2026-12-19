@@ -7,12 +7,12 @@ import { ScenariosList } from "@/components/scenarios/ScenariosList";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PROJECT_INFO } from "@/config/cloudwise";
 import { isDatabaseConfigured, sanitizeDbErrorForLog } from "@/lib/db";
+import { SAMPLE_SCENARIOS } from "@/lib/sample-scenarios";
 import { listScenarios, type SavedScenarioRecord } from "@/lib/scenarios";
 
 export const metadata: Metadata = {
   title: `Saved Scenarios — ${PROJECT_INFO.name}`,
-  description:
-    "View, compare, and share saved CloudWise scenarios persisted in Neon PostgreSQL.",
+  description: "Save, filter, compare, and share your cloud cost estimates.",
 };
 
 async function ScenariosContent() {
@@ -30,13 +30,14 @@ async function ScenariosContent() {
         sanitizeDbErrorForLog(error)
       );
       loadError =
-        "Unable to fetch scenarios from PostgreSQL right now. Please try again shortly.";
+        "Unable to load your saved estimates right now. Please try again shortly.";
     }
   }
 
   return (
     <ScenariosList
       initialScenarios={scenarios}
+      sampleScenarios={SAMPLE_SCENARIOS}
       databaseConfigured={configured}
       loadError={loadError}
     />
@@ -49,13 +50,13 @@ export default function ScenariosPage() {
       <PageHeader
         section="Saved scenarios"
         title="Saved scenarios & comparison"
-        description="Browse workload estimates stored in Neon PostgreSQL, filter or compare any two side by side, and open shareable /scenario/[id] reports."
+        description="Save, filter, and share your estimates."
         actions={
           <Link
             href="/advisor"
             className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
           >
-            <span>New cost estimate</span>
+            <span>Create cost estimate</span>
             <ArrowRightIcon className="size-4" />
           </Link>
         }
@@ -63,8 +64,8 @@ export default function ScenariosPage() {
 
       <Suspense
         fallback={
-          <div className="card-surface rounded-xl border border-border-subtle bg-surface p-8 text-sm text-foreground-muted">
-            Loading scenarios from Neon PostgreSQL...
+          <div className="card-surface rounded-xl border border-border-subtle bg-surface p-6 text-sm text-foreground-muted">
+            Loading your saved estimates...
           </div>
         }
       >

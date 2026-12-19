@@ -285,14 +285,14 @@ export function validateWorkloadDraft(
 
   const campusResult = validateYesNoChoice(
     draft.mustStayOnCampus,
-    "Please select whether your data must remain on the college campus."
+    "Please select whether your data must stay on-premises."
   );
   if (campusResult.error) {
     fieldErrors.mustStayOnCampus = campusResult.error;
     summary.push({
       field: "mustStayOnCampus",
       targetId: "campus-residency-yes",
-      label: "Campus Data Residency",
+      label: "On-Premises Data Residency",
       message: campusResult.error,
     });
   }

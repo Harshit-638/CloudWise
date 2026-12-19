@@ -2,18 +2,21 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { EmptyState } from "@/components/EmptyState";
 import {
   AlertCircleIcon,
   ArrowRightIcon,
-  DatabaseIcon,
   SearchIcon,
   TrashIcon,
 } from "@/components/Icons";
 import { CopyLinkButton } from "@/components/scenarios/CopyLinkButton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import type { SampleScenarioRecord } from "@/lib/sample-scenarios";
 import type { SavedScenarioRecord } from "@/lib/scenarios";
+
+type ComparableItem = (SavedScenarioRecord | SampleScenarioRecord) & {
+  isSample?: boolean;
+};
 
 function formatInr(amount: number): string {
   return `₹${amount.toLocaleString("en-IN", {
@@ -25,12 +28,12 @@ function formatInr(amount: number): string {
 function formatSavedDate(isoString: string): string {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return isoString;
-  return `${date.toLocaleDateString("en-IN", {
+  return date.toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
     year: "numeric",
     timeZone: "Asia/Kolkata",
-  })}`;
+  });
 }
 
 function summarizeTraffic(hourlyTraffic: number[]): {
@@ -46,10 +49,12 @@ function summarizeTraffic(hourlyTraffic: number[]): {
 
 export function ScenariosList({
   initialScenarios,
+  sampleScenarios,
   databaseConfigured,
   loadError,
 }: {
   initialScenarios: SavedScenarioRecord[];
+  sampleScenarios: readonly SampleScenarioRecord[];
   databaseConfigured: boolean;
   loadError?: string;
 }) {
@@ -63,17 +68,25 @@ export function ScenariosList({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const allComparable = useMemo<ComparableItem[]>(
+    () => [
+      ...scenarios.map((s) => ({ ...s, isSample: false as const })),
+      ...sampleScenarios,
+    ],
+    [scenarios, sampleScenarios]
+  );
+
   const uniqueServiceModels = useMemo(() => {
     const models = new Set<string>();
-    for (const s of scenarios) {
+    for (const s of allComparable) {
       models.add(s.recommendedServiceModel);
     }
     return Array.from(models).sort();
-  }, [scenarios]);
+  }, [allComparable]);
 
-  const filteredScenarios = useMemo(() => {
+  const filterList = <T extends ComparableItem>(items: readonly T[]): T[] => {
     const query = searchQuery.trim().toLowerCase();
-    return scenarios.filter((item) => {
+    return items.filter((item) => {
       if (modelFilter !== "all" && item.recommendedServiceModel !== modelFilter) {
         return false;
       }
@@ -85,7 +98,19 @@ export function ScenariosList({
         item.id.toLowerCase().includes(query)
       );
     });
-  }, [scenarios, searchQuery, modelFilter]);
+  };
+
+  const filteredSaved = useMemo(
+    () => filterList(scenarios),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scenarios, searchQuery, modelFilter]
+  );
+
+  const filteredSamples = useMemo(
+    () => filterList(sampleScenarios),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sampleScenarios, searchQuery, modelFilter]
+  );
 
   const toggleCompare = (id: string) => {
     setSelectedIds((prev) => {
@@ -117,69 +142,9 @@ export function ScenariosList({
     }
   };
 
-  if (!databaseConfigured) {
-    return (
-      <div className="space-y-4">
-        <div
-          role="status"
-          className="flex items-start gap-3 rounded-xl border border-amber/35 bg-amber-soft p-5 text-xs leading-5 text-foreground"
-        >
-          <AlertCircleIcon className="mt-0.5 size-5 shrink-0 text-amber" />
-          <div>
-            <p className="font-semibold text-foreground">
-              Neon PostgreSQL is not connected (DATABASE_URL missing)
-            </p>
-            <p className="mt-1 text-foreground-secondary">
-              CloudWise never fakes database persistence. Add your Neon
-              connection string as{" "}
-              <code className="font-mono">DATABASE_URL</code> in{" "}
-              <code className="font-mono">.env.local</code> or Vercel
-              Environment Variables to save, compare, and share scenarios.
-            </p>
-          </div>
-        </div>
-
-        <EmptyState
-          icon={<DatabaseIcon className="size-6" />}
-          title="Database persistence awaiting configuration"
-          description="You can still run full 720-hour cost estimates, recommendations, and 24-hour elasticity simulations in Cost Advisor and Elasticity Simulator."
-          actionLabel="Open cost advisor"
-          actionHref="/advisor"
-        />
-      </div>
-    );
-  }
-
-  if (loadError) {
-    return (
-      <div
-        role="alert"
-        className="flex items-start gap-3 rounded-xl border border-error/35 bg-error-soft p-5 text-sm text-error"
-      >
-        <AlertCircleIcon className="mt-0.5 size-5 shrink-0" />
-        <div>
-          <p className="font-semibold">Unable to load saved scenarios</p>
-          <p className="mt-1 text-xs">{loadError}</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (scenarios.length === 0) {
-    return (
-      <EmptyState
-        icon={<DatabaseIcon className="size-6" />}
-        title="No saved scenarios yet"
-        description="Run a workload calculation in Cost Advisor and click Save & share scenario to persist it to Neon PostgreSQL."
-        actionLabel="Create cost estimate"
-        actionHref="/advisor"
-      />
-    );
-  }
-
   const compared = selectedIds
-    .map((id) => scenarios.find((s) => s.id === id))
-    .filter((s): s is SavedScenarioRecord => Boolean(s));
+    .map((id) => allComparable.find((s) => s.id === id))
+    .filter((s): s is ComparableItem => Boolean(s));
 
   const monthlyDelta =
     compared.length === 2
@@ -203,7 +168,7 @@ export function ScenariosList({
         </div>
       ) : null}
 
-      {/* Side-by-Side Scenario Comparison (when 2 selected) */}
+      {/* Side-by-Side Scenario Comparison */}
       {compared.length === 2 ? (
         <section
           aria-labelledby="compare-heading"
@@ -224,7 +189,7 @@ export function ScenariosList({
             <button
               type="button"
               onClick={() => setSelectedIds([])}
-              className="inline-flex min-h-9 items-center rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground hover:bg-surface-muted"
+              className="inline-flex min-h-11 items-center rounded-md border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground hover:bg-surface-muted"
             >
               Clear selection
             </button>
@@ -326,7 +291,7 @@ export function ScenariosList({
                 </tr>
                 <tr>
                   <td className="px-6 py-2.5 font-medium text-foreground-muted">
-                    Elasticity savings & lag hours
+                    Elasticity savings &amp; lag hours
                   </td>
                   <td className="px-4 py-2.5 font-mono tabular-nums text-success">
                     {formatInr(
@@ -359,7 +324,7 @@ export function ScenariosList({
 
       {/* Filter & Search Toolbar */}
       <section
-        aria-label="Filter saved scenarios"
+        aria-label="Filter scenarios"
         className="card-surface rounded-xl border border-border-subtle bg-surface p-4"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -367,7 +332,7 @@ export function ScenariosList({
             <div className="relative flex-1 lg:max-w-sm">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-foreground-muted" />
               <label htmlFor="scenario-search" className="sr-only">
-                Search saved scenarios
+                Search saved and sample scenarios
               </label>
               <input
                 id="scenario-search"
@@ -401,11 +366,7 @@ export function ScenariosList({
 
           <div className="flex flex-wrap items-center gap-3 text-xs text-foreground-secondary">
             <span>
-              Showing{" "}
-              <strong className="font-mono tabular-nums text-foreground">
-                {filteredScenarios.length}
-              </strong>{" "}
-              of{" "}
+              Your saved:{" "}
               <strong className="font-mono tabular-nums text-foreground">
                 {scenarios.length}
               </strong>
@@ -424,224 +385,372 @@ export function ScenariosList({
         </div>
       </section>
 
-      {filteredScenarios.length === 0 ? (
-        <div className="card-surface rounded-xl border border-border-subtle bg-surface p-8 text-center">
-          <p className="text-sm font-medium text-foreground">
-            No scenarios match your current filter
-          </p>
-          <p className="mt-1 text-xs text-foreground-muted">
-            Clear the search term or model filter to view all{" "}
-            {scenarios.length} saved scenarios.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearchQuery("");
-              setModelFilter("all");
-            }}
-            className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-medium text-foreground hover:bg-surface-muted"
+      {/* Section 1: Real User-Saved Scenarios */}
+      <section aria-labelledby="user-saved-heading" className="space-y-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2
+            id="user-saved-heading"
+            className="text-base font-semibold text-foreground"
           >
-            Reset filters
-          </button>
+            Your saved scenarios
+          </h2>
+          <span className="text-xs text-foreground-muted">
+            Select any two rows below to compare side by side
+          </span>
         </div>
-      ) : (
-        <>
-          {/* Desktop Sales CRM Table */}
-          <section
-            aria-label="Saved scenarios table"
-            className="card-surface hidden overflow-hidden rounded-xl border border-border-subtle bg-surface lg:block"
+
+        {!databaseConfigured ? (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-xl border border-amber/35 bg-amber-soft px-4 py-3.5 text-xs leading-5 text-foreground"
           >
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border-subtle bg-surface-muted text-foreground-muted">
-                    <th className="py-2.5 pl-5 pr-2 font-medium">Compare</th>
-                    <th className="px-3 py-2.5 font-medium">Workload</th>
-                    <th className="px-3 py-2.5 font-medium">Recommendation</th>
-                    <th className="px-3 py-2.5 text-right font-medium">
-                      Users
-                    </th>
-                    <th className="px-3 py-2.5 font-medium">
-                      Storage / Egress
-                    </th>
-                    <th className="px-3 py-2.5 text-right font-medium">
-                      Monthly total
-                    </th>
-                    <th className="py-2.5 pl-3 pr-5 text-right font-medium">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-subtle">
-                  {filteredScenarios.map((item) => {
-                    const isSelected = selectedIds.includes(item.id);
-                    return (
-                      <tr
-                        key={item.id}
-                        className={
-                          isSelected
-                            ? "bg-accent-soft/35"
-                            : "hover:bg-surface-muted/60"
-                        }
-                      >
-                        <td className="py-3 pl-5 pr-2">
-                          <button
-                            type="button"
-                            onClick={() => toggleCompare(item.id)}
-                            aria-pressed={isSelected}
-                            className={`inline-flex min-h-9 items-center rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
-                              isSelected
-                                ? "border-accent bg-accent text-accent-foreground"
-                                : "border-border bg-surface text-foreground-secondary hover:bg-surface-muted hover:text-foreground"
-                            }`}
-                          >
-                            {isSelected ? "Selected" : "Compare"}
-                          </button>
-                        </td>
-
-                        <td className="max-w-xs px-3 py-3">
-                          <Link
-                            href={`/scenario/${item.id}`}
-                            className="block truncate font-semibold text-foreground hover:text-accent"
-                          >
-                            {item.workloadName}
-                          </Link>
-                          <p className="mt-0.5 text-[11px] text-foreground-muted">
-                            Saved {formatSavedDate(item.createdAt)}
-                          </p>
-                        </td>
-
-                        <td className="px-3 py-3">
-                          <p className="font-medium text-foreground">
-                            {item.recommendedServiceModel}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-foreground-muted">
-                            {item.recommendedDeploymentModel}
-                          </p>
-                        </td>
-
-                        <td className="px-3 py-3 text-right font-mono tabular-nums text-foreground">
-                          {item.users.toLocaleString("en-IN")}
-                        </td>
-
-                        <td className="px-3 py-3 font-mono tabular-nums text-foreground-secondary">
-                          {item.workload.storageGB} GB /{" "}
-                          {item.workload.monthlyDataTransferGB} GB
-                        </td>
-
-                        <td className="px-3 py-3 text-right font-mono text-sm font-semibold tabular-nums text-foreground">
-                          {formatInr(item.estimatedMonthlyTotalInr)}
-                        </td>
-
-                        <td className="py-3 pl-3 pr-5">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <CopyLinkButton
-                              href={`/scenario/${item.id}`}
-                              compact
-                            />
-                            <Link
-                              href={`/scenario/${item.id}`}
-                              className="inline-flex min-h-9 items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-accent hover:bg-accent-soft"
-                            >
-                              <span>Open</span>
-                              <ArrowRightIcon className="size-3.5" />
-                            </Link>
+            <AlertCircleIcon className="mt-0.5 size-4 shrink-0 text-amber" />
+            <div>
+              <p className="font-semibold text-foreground">
+                Saved scenario storage is not connected yet
+              </p>
+              <p className="mt-0.5 text-foreground-secondary">
+                Database persistence is unavailable in this environment. You can
+                still run full cost estimates and inspect the read-only sample
+                configurations below.
+              </p>
+            </div>
+          </div>
+        ) : loadError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-error/35 bg-error-soft px-4 py-3.5 text-xs text-error"
+          >
+            <AlertCircleIcon className="mt-0.5 size-4 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+        ) : scenarios.length === 0 ? (
+          <div className="card-surface rounded-xl border border-border-subtle bg-surface px-5 py-4 text-xs leading-5 text-foreground-secondary">
+            <strong className="font-medium text-foreground">
+              No saved scenarios yet.
+            </strong>{" "}
+            Calculate a workload estimate and save it to keep your own
+            persistent reports here, or explore the sample configurations below.
+          </div>
+        ) : filteredSaved.length === 0 ? (
+          <div className="card-surface rounded-xl border border-border-subtle bg-surface p-6 text-center">
+            <p className="text-sm font-medium text-foreground">
+              No saved scenarios match your filter
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setModelFilter("all");
+              }}
+              className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-4 py-2 text-xs font-medium text-foreground hover:bg-surface-muted"
+            >
+              Reset filters
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Desktop Table */}
+            <div className="card-surface hidden overflow-hidden rounded-xl border border-border-subtle bg-surface lg:block">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-border-subtle bg-surface-muted text-foreground-muted">
+                      <th className="py-2.5 pl-5 pr-2 font-medium">Compare</th>
+                      <th className="px-3 py-2.5 font-medium">Workload</th>
+                      <th className="px-3 py-2.5 font-medium">
+                        Recommendation
+                      </th>
+                      <th className="px-3 py-2.5 text-right font-medium">
+                        Users
+                      </th>
+                      <th className="px-3 py-2.5 font-medium">
+                        Storage / Egress
+                      </th>
+                      <th className="px-3 py-2.5 text-right font-medium">
+                        Monthly total
+                      </th>
+                      <th className="py-2.5 pl-3 pr-5 text-right font-medium">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border-subtle">
+                    {filteredSaved.map((item) => {
+                      const isSelected = selectedIds.includes(item.id);
+                      return (
+                        <tr
+                          key={item.id}
+                          className={
+                            isSelected
+                              ? "bg-accent-soft/35"
+                              : "hover:bg-surface-muted/60"
+                          }
+                        >
+                          <td className="py-3 pl-5 pr-2">
                             <button
                               type="button"
-                              onClick={() => setConfirmTarget(item)}
-                              aria-label={`Delete ${item.workloadName}`}
-                              className="inline-flex min-h-9 items-center justify-center rounded-md border border-border bg-surface px-2 py-1.5 text-error transition-colors hover:bg-error-soft"
+                              onClick={() => toggleCompare(item.id)}
+                              aria-pressed={isSelected}
+                              className={`inline-flex min-h-9 items-center rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                                isSelected
+                                  ? "border-accent bg-accent text-accent-foreground"
+                                  : "border-border bg-surface text-foreground-secondary hover:bg-surface-muted hover:text-foreground"
+                              }`}
                             >
-                              <TrashIcon className="size-3.5" />
+                              {isSelected ? "Selected" : "Compare"}
                             </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                          </td>
 
-          {/* Tablet & Mobile Stacked Cards */}
-          <div className="grid gap-3 md:grid-cols-2 lg:hidden">
-            {filteredScenarios.map((item) => {
-              const isSelected = selectedIds.includes(item.id);
+                          <td className="max-w-xs px-3 py-3">
+                            <Link
+                              href={`/scenario/${item.id}`}
+                              className="block truncate font-semibold text-foreground hover:text-accent"
+                            >
+                              {item.workloadName}
+                            </Link>
+                            <p className="mt-0.5 text-[11px] text-foreground-muted">
+                              Saved {formatSavedDate(item.createdAt)}
+                            </p>
+                          </td>
+
+                          <td className="px-3 py-3">
+                            <p className="font-medium text-foreground">
+                              {item.recommendedServiceModel}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-foreground-muted">
+                              {item.recommendedDeploymentModel}
+                            </p>
+                          </td>
+
+                          <td className="px-3 py-3 text-right font-mono tabular-nums text-foreground">
+                            {item.users.toLocaleString("en-IN")}
+                          </td>
+
+                          <td className="px-3 py-3 font-mono tabular-nums text-foreground-secondary">
+                            {item.workload.storageGB} GB /{" "}
+                            {item.workload.monthlyDataTransferGB} GB
+                          </td>
+
+                          <td className="px-3 py-3 text-right font-mono text-sm font-semibold tabular-nums text-foreground">
+                            {formatInr(item.estimatedMonthlyTotalInr)}
+                          </td>
+
+                          <td className="py-3 pl-3 pr-5">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <CopyLinkButton
+                                href={`/scenario/${item.id}`}
+                                compact
+                              />
+                              <Link
+                                href={`/scenario/${item.id}`}
+                                className="inline-flex min-h-9 items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-accent hover:bg-accent-soft"
+                              >
+                                <span>Open</span>
+                                <ArrowRightIcon className="size-3.5" />
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmTarget(item)}
+                                aria-label={`Delete ${item.workloadName}`}
+                                className="inline-flex min-h-9 items-center justify-center rounded-md border border-border bg-surface px-2 py-1.5 text-error transition-colors hover:bg-error-soft"
+                              >
+                                <TrashIcon className="size-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Tablet & Mobile Cards */}
+            <div className="grid gap-3 md:grid-cols-2 lg:hidden">
+              {filteredSaved.map((item) => {
+                const isSelected = selectedIds.includes(item.id);
+                return (
+                  <article
+                    key={item.id}
+                    className={`card-surface rounded-xl border bg-surface p-4 ${
+                      isSelected ? "border-accent" : "border-border-subtle"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="break-words text-sm font-semibold text-foreground">
+                          {item.workloadName}
+                        </h3>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <StatusBadge tone="accent">
+                            {item.recommendedServiceModel}
+                          </StatusBadge>
+                          <StatusBadge tone="neutral">
+                            {item.recommendedDeploymentModel}
+                          </StatusBadge>
+                        </div>
+                      </div>
+                      <p className="shrink-0 font-mono text-base font-semibold tabular-nums text-foreground">
+                        {formatInr(item.estimatedMonthlyTotalInr)}
+                        <span className="block text-right text-[11px] font-normal text-foreground-muted">
+                          /month
+                        </span>
+                      </p>
+                    </div>
+
+                    <p className="mt-2.5 text-xs text-foreground-secondary">
+                      <span className="font-mono tabular-nums">
+                        {item.users.toLocaleString("en-IN")}
+                      </span>{" "}
+                      users ·{" "}
+                      <span className="font-mono tabular-nums">
+                        {item.workload.storageGB} GB
+                      </span>{" "}
+                      storage ·{" "}
+                      <span className="font-mono tabular-nums">
+                        {item.workload.monthlyDataTransferGB} GB
+                      </span>{" "}
+                      egress
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
+                      <button
+                        type="button"
+                        onClick={() => toggleCompare(item.id)}
+                        aria-pressed={isSelected}
+                        className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                          isSelected
+                            ? "border-accent bg-accent text-accent-foreground"
+                            : "border-border bg-surface text-foreground"
+                        }`}
+                      >
+                        {isSelected ? "Selected" : "Compare"}
+                      </button>
+
+                      <CopyLinkButton href={`/scenario/${item.id}`} />
+
+                      <button
+                        type="button"
+                        onClick={() => setConfirmTarget(item)}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-error hover:bg-error-soft"
+                      >
+                        <TrashIcon className="size-3.5" />
+                        <span>Delete</span>
+                      </button>
+
+                      <Link
+                        href={`/scenario/${item.id}`}
+                        className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-accent-foreground"
+                      >
+                        <span>Open</span>
+                        <ArrowRightIcon className="size-3.5" />
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Section 2: Read-Only Sample Scenarios (Never Stored in DB) */}
+      <section aria-labelledby="sample-scenarios-list-heading" className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2
+              id="sample-scenarios-list-heading"
+              className="text-base font-semibold text-foreground"
+            >
+              Sample scenarios
+            </h2>
+            <p className="text-xs text-foreground-secondary">
+              Read-only reference baselines to explore full cost reports or
+              compare against your own saved scenarios.
+            </p>
+          </div>
+          <StatusBadge tone="neutral">Read-only baselines</StatusBadge>
+        </div>
+
+        {filteredSamples.length === 0 ? (
+          <div className="card-surface rounded-xl border border-border-subtle bg-surface p-6 text-center text-xs text-foreground-muted">
+            No sample configurations match your filter.
+          </div>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {filteredSamples.map((sample) => {
+              const isSelected = selectedIds.includes(sample.id);
               return (
                 <article
-                  key={item.id}
-                  className={`card-surface rounded-xl border bg-surface p-4 ${
+                  key={sample.id}
+                  className={`card-surface flex flex-col justify-between rounded-xl border bg-surface p-4 ${
                     isSelected ? "border-accent" : "border-border-subtle"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="truncate text-sm font-semibold text-foreground">
-                        {item.workloadName}
-                      </h2>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <StatusBadge tone="accent">
-                          {item.recommendedServiceModel}
-                        </StatusBadge>
-                        <StatusBadge tone="neutral">
-                          {item.recommendedDeploymentModel}
-                        </StatusBadge>
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge tone="neutral">Sample</StatusBadge>
+                          <StatusBadge tone="accent">
+                            {sample.recommendedServiceModel}
+                          </StatusBadge>
+                        </div>
+                        <h3 className="mt-2 text-sm font-semibold text-foreground">
+                          {sample.workloadName}
+                        </h3>
                       </div>
+                      <p className="shrink-0 font-mono text-base font-semibold tabular-nums text-foreground">
+                        {formatInr(sample.estimatedMonthlyTotalInr)}
+                        <span className="block text-right text-[11px] font-normal text-foreground-muted">
+                          /mo
+                        </span>
+                      </p>
                     </div>
-                    <p className="shrink-0 font-mono text-base font-semibold tabular-nums text-foreground">
-                      {formatInr(item.estimatedMonthlyTotalInr)}
-                      <span className="block text-right text-[11px] font-normal text-foreground-muted">
-                        /month
-                      </span>
+
+                    <p className="mt-1.5 text-xs leading-5 text-foreground-secondary">
+                      {sample.subtitle}
+                    </p>
+
+                    <p className="mt-2 text-xs text-foreground-muted">
+                      <span className="font-mono tabular-nums">
+                        {sample.users.toLocaleString("en-IN")}
+                      </span>{" "}
+                      users ·{" "}
+                      <span className="font-mono tabular-nums">
+                        {sample.workload.storageGB} GB
+                      </span>{" "}
+                      storage ·{" "}
+                      <span className="font-mono tabular-nums">
+                        {sample.workload.monthlyDataTransferGB} GB
+                      </span>{" "}
+                      egress
                     </p>
                   </div>
 
-                  <p className="mt-2.5 text-xs text-foreground-secondary">
-                    <span className="font-mono tabular-nums">
-                      {item.users.toLocaleString("en-IN")}
-                    </span>{" "}
-                    users ·{" "}
-                    <span className="font-mono tabular-nums">
-                      {item.workload.storageGB} GB
-                    </span>{" "}
-                    storage ·{" "}
-                    <span className="font-mono tabular-nums">
-                      {item.workload.monthlyDataTransferGB} GB
-                    </span>{" "}
-                    egress
-                  </p>
-
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
                     <button
                       type="button"
-                      onClick={() => toggleCompare(item.id)}
+                      onClick={() => toggleCompare(sample.id)}
                       aria-pressed={isSelected}
                       className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
                         isSelected
                           ? "border-accent bg-accent text-accent-foreground"
-                          : "border-border bg-surface text-foreground"
+                          : "border-border bg-surface text-foreground hover:bg-surface-muted"
                       }`}
                     >
                       {isSelected ? "Selected" : "Compare"}
                     </button>
 
-                    <CopyLinkButton href={`/scenario/${item.id}`} />
-
-                    <button
-                      type="button"
-                      onClick={() => setConfirmTarget(item)}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-error hover:bg-error-soft"
-                    >
-                      <TrashIcon className="size-3.5" />
-                      <span>Delete</span>
-                    </button>
+                    <CopyLinkButton href={`/scenario/${sample.id}`} />
 
                     <Link
-                      href={`/scenario/${item.id}`}
-                      className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-accent-foreground"
+                      href={`/scenario/${sample.id}`}
+                      className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-accent hover:bg-accent-soft"
                     >
-                      <span>Open</span>
+                      <span>Open report</span>
                       <ArrowRightIcon className="size-3.5" />
                     </Link>
                   </div>
@@ -649,15 +758,15 @@ export function ScenariosList({
               );
             })}
           </div>
-        </>
-      )}
+        )}
+      </section>
 
       <ConfirmDialog
         open={confirmTarget !== null}
         title="Delete saved scenario?"
         description={
           confirmTarget
-            ? `This permanently deletes "${confirmTarget.workloadName}" from Neon PostgreSQL. Any shareable /scenario/${confirmTarget.id} link will stop resolving.`
+            ? `This permanently deletes "${confirmTarget.workloadName}" from your saved estimates. Any shareable report links to it will stop resolving.`
             : ""
         }
         confirmLabel="Delete scenario"
