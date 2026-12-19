@@ -1,4 +1,5 @@
 import { CheckCircleIcon } from "@/components/Icons";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatHourLabel } from "@/lib/validation/workload";
 import type { WorkloadInput } from "@/types/workload";
 
@@ -20,107 +21,87 @@ export function WorkloadReview({
   return (
     <section
       aria-labelledby="validated-review-heading"
-      className="card-surface space-y-6 rounded-2xl border border-success/40 bg-surface p-6 sm:p-8"
+      className="card-surface space-y-5 rounded-xl border border-border-subtle bg-surface p-5 sm:p-6"
     >
-      <div className="flex flex-col gap-3 rounded-xl border border-success/30 bg-success-soft p-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3">
-          <CheckCircleIcon className="mt-0.5 size-5 shrink-0 text-success" />
+      <div className="flex flex-col gap-2 border-b border-border-subtle pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-2.5">
+          <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-success" />
           <div>
             <h2
               id="validated-review-heading"
-              className="text-base font-bold text-success"
+              className="text-sm font-semibold text-foreground"
             >
-              Validated Workload Specification
+              Validated workload specification
             </h2>
-            <p className="mt-1 text-xs leading-5 text-foreground">
-              All workload inputs passed validation and were used to generate
-              the 720-hour cost comparison and elasticity summary above.
+            <p className="text-xs text-foreground-secondary">
+              Inputs used for the 720-hour calculation and elasticity summary.
             </p>
           </div>
         </div>
         {templateOriginLabel ? (
-          <span className="shrink-0 self-start rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-foreground-muted">
-            {templateOriginLabel}
-          </span>
+          <StatusBadge tone="neutral">{templateOriginLabel}</StatusBadge>
         ) : null}
       </div>
 
-      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-4">
-          <dt className="text-xs font-medium text-foreground-muted">
-            Workload Name
-          </dt>
-          <dd className="mt-1 text-sm font-bold text-foreground">
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <div>
+          <dt className="text-xs text-foreground-muted">Workload</dt>
+          <dd className="mt-0.5 break-words text-sm font-medium text-foreground">
             {workload.workloadName}
           </dd>
         </div>
-
-        <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-4">
-          <dt className="text-xs font-medium text-foreground-muted">
-            Number of Users
-          </dt>
-          <dd className="mt-1 font-mono text-sm font-bold text-foreground">
+        <div>
+          <dt className="text-xs text-foreground-muted">Users</dt>
+          <dd className="mt-0.5 font-mono text-sm font-medium tabular-nums text-foreground">
             {workload.users.toLocaleString("en-IN")}
           </dd>
         </div>
-
-        <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-4">
-          <dt className="text-xs font-medium text-foreground-muted">
-            Storage Requirement
-          </dt>
-          <dd className="mt-1 font-mono text-sm font-bold text-foreground">
+        <div>
+          <dt className="text-xs text-foreground-muted">Storage</dt>
+          <dd className="mt-0.5 font-mono text-sm font-medium tabular-nums text-foreground">
             {workload.storageGB} GB
           </dd>
         </div>
-
-        <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-4">
-          <dt className="text-xs font-medium text-foreground-muted">
-            Monthly Outbound Data Transfer
-          </dt>
-          <dd className="mt-1 font-mono text-sm font-bold text-foreground">
-            {workload.monthlyDataTransferGB} GB/month
+        <div>
+          <dt className="text-xs text-foreground-muted">Transfer</dt>
+          <dd className="mt-0.5 font-mono text-sm font-medium tabular-nums text-foreground">
+            {workload.monthlyDataTransferGB} GB/mo
           </dd>
         </div>
-
-        <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-4">
-          <dt className="text-xs font-medium text-foreground-muted">
-            OS-Level Control Needed
-          </dt>
-          <dd className="mt-1 text-sm font-bold text-foreground">
+        <div>
+          <dt className="text-xs text-foreground-muted">OS control</dt>
+          <dd className="mt-0.5 text-sm font-medium text-foreground">
             {workload.needsOSControl ? "Yes" : "No"}
           </dd>
         </div>
-
-        <div className="rounded-xl border border-border-subtle bg-surface-muted/50 p-4">
-          <dt className="text-xs font-medium text-foreground-muted">
-            Must Stay on College Campus
-          </dt>
-          <dd className="mt-1 text-sm font-bold text-foreground">
+        <div>
+          <dt className="text-xs text-foreground-muted">Campus residency</dt>
+          <dd className="mt-0.5 text-sm font-medium text-foreground">
             {workload.mustStayOnCampus ? "Yes" : "No"}
           </dd>
         </div>
       </dl>
 
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-foreground">
-            Submitted 24-Hour Traffic Profile (RPS)
+      <div className="space-y-2.5 border-t border-border-subtle pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <h3 className="font-semibold text-foreground">
+            24-hour RPS profile
           </h3>
-          <p className="font-mono text-xs text-foreground-muted">
-            Min: {minRps} · Mean: {meanRps.toFixed(2)} · Peak: {peakRps} RPS
+          <p className="font-mono tabular-nums text-foreground-muted">
+            Min {minRps} · Mean {meanRps.toFixed(2)} · Peak {peakRps} RPS
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-12">
           {workload.hourlyTraffic.map((rps, hour) => (
             <div
               key={hour}
-              className="rounded-lg border border-border-subtle bg-surface-muted/40 px-2.5 py-2 text-center"
+              className="rounded-md border border-border-subtle bg-surface-muted px-2 py-1.5 text-center"
             >
-              <p className="font-mono text-[11px] text-foreground-muted">
+              <p className="font-mono text-[10px] text-foreground-muted">
                 {formatHourLabel(hour)}
               </p>
-              <p className="mt-0.5 font-mono text-sm font-semibold text-foreground">
+              <p className="font-mono text-xs font-medium tabular-nums text-foreground">
                 {rps}
               </p>
             </div>

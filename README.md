@@ -16,8 +16,8 @@ CloudWise helps developers, students, and IT teams compare cloud service models 
 ## 3. Links & Deployment
 
 - **GitHub Repository:** https://github.com/Harshit-638/CloudWise
-- **Live Deployment URL:** *Pending Vercel Hobby deployment once `DATABASE_URL` and Vercel authorization are connected.*
-- **Health Endpoint URL:** `<deployment-url>/health` (local: `http://localhost:3000/health`)
+- **Live Deployment URL:** https://cloud-wise-gz7c.vercel.app
+- **Health Endpoint URL:** https://cloud-wise-gz7c.vercel.app/health (local: `http://localhost:3000/health`)
 
 ## 4. Architecture Diagram
 
@@ -104,7 +104,11 @@ CloudWise connects to Neon PostgreSQL via `@neondatabase/serverless` (`src/lib/d
 - `POST /api/scenarios` — Validates workload, recomputes estimate server-side, persists to Neon, and returns `{ id, sharePath, scenario }` (`503` if unconfigured).
 - `GET /api/scenarios/[id]`, `DELETE /api/scenarios/[id]` — Validates UUID (`400`), retrieves or deletes scenario (`404` if missing).
 
-## 11. Test Results
+## 11. Synthetic Data Disclaimer
+
+All built-in traffic templates (`College ERP`, `Food Delivery`, and the simulator `High-Spike Burst` preset in `src/lib/workload-templates.ts`) use **illustrative synthetic sample RPS curves** created solely for classroom demonstration. They do not represent real ABES Engineering College or external production telemetry.
+
+## 12. Test Results
 
 Run locally:
 
@@ -115,12 +119,20 @@ npx tsc --noEmit
 npm run build
 ```
 
-- Automated unit tests (`npm test`): **34 tests** covering workload validation (15 cases), cost engine & SaaS rate-card assumptions (10 cases), recommendation & elasticity logic (7 cases), and database config error handling (2 cases).
+- Automated unit tests (`npm test`): **36 tests** covering workload validation (15 cases), cost engine & SaaS rate-card assumptions (10 cases), recommendation & elasticity logic (7 cases), and database config & transient retry/redaction handling (4 cases).
 
-## 12. AI Tools and Usage Declaration
+## 13. Demo Walkthrough Checklist
+
+1. **Dashboard (`/`):** Verify IaaS/PaaS/SaaS, deployment models, official parameters (`70%`, `1`, `1h`, `720h`), and live recent scenarios.
+2. **Cost Advisor (`/advisor`):** Load `College ERP` (`Private IaaS / On-Premise`, `Private Cloud`, `₹13,166.67`) and `Food Delivery` (`IaaS (Reserved)`, `Public Cloud`, `₹13,256`), edit an hour, inspect 5-model costs, Mixed Plan (`₹12,248`), and Break-Even (`526.32 months`).
+3. **Elasticity Simulator (`/simulator`):** Switch presets (`aria-pressed`) and VM tiers to inspect the 1-hour scale-up delay shortfall (`[12, 18]` on Food Delivery) and idle waste savings (`₹2,400/mo`).
+4. **Neon Persistence & Comparison (`/scenarios`, `/scenario/[id]`):** Save two scenarios, compare side-by-side, share/copy `/scenario/[id]`, and export PDF via `Export PDF / Print`.
+5. **Health & Methodology (`/health`, `/how-we-decide`):** Verify `GET /health` JSON (`roll_no`, `problem`, live `commit`) and rate-card rules.
+
+## 14. AI Tools and Usage Declaration
 
 AI coding assistance was used as a pair-programming tool during implementation of UI components, TypeScript scaffolding, and unit test generation. All official CloudWise formulas, rate-card values, architectural choices, and verification checks were reviewed, tested, and validated directly in this repository.
 
-## 13. Own-Work Declaration
+## 15. Own-Work Declaration
 
 I declare that this CloudWise project submission (`Problem 2 — CloudWise`, Roll Number `2500320100547`) represents my own academic work for Fundamental Cloud Computing (`25VA302`), using only the official course parameters and permitted free-tier technologies.

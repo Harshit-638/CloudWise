@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { ArrowRightIcon } from "@/components/Icons";
 import { ScenariosList } from "@/components/scenarios/ScenariosList";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { PROJECT_INFO } from "@/config/cloudwise";
-import { isDatabaseConfigured } from "@/lib/db";
+import { isDatabaseConfigured, sanitizeDbErrorForLog } from "@/lib/db";
 import { listScenarios, type SavedScenarioRecord } from "@/lib/scenarios";
 
 export const metadata: Metadata = {
@@ -22,10 +25,12 @@ async function ScenariosContent() {
     try {
       scenarios = await listScenarios();
     } catch (error) {
+      console.error(
+        "Failed to fetch scenarios from PostgreSQL:",
+        sanitizeDbErrorForLog(error)
+      );
       loadError =
-        error instanceof Error
-          ? error.message
-          : "Failed to fetch scenarios from PostgreSQL.";
+        "Unable to fetch scenarios from PostgreSQL right now. Please try again shortly.";
     }
   }
 
@@ -41,30 +46,25 @@ async function ScenariosContent() {
 export default function ScenariosPage() {
   return (
     <div className="space-y-6">
-      <header className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-          <span className="rounded-full bg-accent-soft px-2.5 py-1 text-accent">
-            {PROJECT_INFO.problemStatement}
-          </span>
-          <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-foreground">
-            Neon PostgreSQL Persistence
-          </span>
-        </div>
-
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Saved Scenarios & Side-by-Side Comparison
-        </h1>
-        <p className="max-w-3xl text-sm leading-6 text-foreground-muted sm:text-base">
-          Browse cloud workload scenarios stored in Neon PostgreSQL, compare any
-          two side by side, and open shareable{" "}
-          <code className="font-mono text-xs">/scenario/[id]</code> reports.
-        </p>
-      </header>
+      <PageHeader
+        section="Saved scenarios"
+        title="Saved scenarios & comparison"
+        description="Browse workload estimates stored in Neon PostgreSQL, filter or compare any two side by side, and open shareable /scenario/[id] reports."
+        actions={
+          <Link
+            href="/advisor"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
+          >
+            <span>New cost estimate</span>
+            <ArrowRightIcon className="size-4" />
+          </Link>
+        }
+      />
 
       <Suspense
         fallback={
-          <div className="card-surface animate-pulse rounded-2xl border border-border-subtle bg-surface p-8 text-sm text-foreground-muted">
-            Checking Neon PostgreSQL scenarios...
+          <div className="card-surface rounded-xl border border-border-subtle bg-surface p-8 text-sm text-foreground-muted">
+            Loading scenarios from Neon PostgreSQL...
           </div>
         }
       >

@@ -2,6 +2,8 @@ import { connection, NextResponse } from "next/server";
 import {
   DatabaseNotConfiguredError,
   isDatabaseConfigured,
+  isTransientDbError,
+  sanitizeDbErrorForLog,
 } from "@/lib/db";
 import { runFullEstimate } from "@/lib/engine/estimate";
 import { listScenarios, saveScenario } from "@/lib/scenarios";
@@ -38,7 +40,16 @@ export async function GET() {
       }
     );
   } catch (error) {
-    console.error("Failed to list scenarios:", error);
+    console.error("Failed to list scenarios:", sanitizeDbErrorForLog(error));
+    if (isTransientDbError(error)) {
+      return NextResponse.json(
+        {
+          error:
+            "Database connection timed out while waking up. Please try again shortly.",
+        },
+        { status: 503, headers: { "Retry-After": "2" } }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to query scenarios from PostgreSQL." },
       { status: 500 }
@@ -103,7 +114,16 @@ export async function POST(request: Request) {
     if (error instanceof DatabaseNotConfiguredError) {
       return NextResponse.json({ error: error.message }, { status: 503 });
     }
-    console.error("Failed to save scenario:", error);
+    console.error("Failed to save scenario:", sanitizeDbErrorForLog(error));
+    if (isTransientDbError(error)) {
+      return NextResponse.json(
+        {
+          error:
+            "Database connection timed out while saving. Please retry in a moment.",
+        },
+        { status: 503, headers: { "Retry-After": "2" } }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to save scenario to PostgreSQL." },
       { status: 500 }

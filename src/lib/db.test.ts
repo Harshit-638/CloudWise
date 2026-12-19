@@ -5,6 +5,9 @@ import {
   getDatabaseUrl,
   getSql,
   isDatabaseConfigured,
+  isTransientDbError,
+  sanitizeDbErrorForLog,
+  withDbRetry,
 } from "./db";
 
 test("Database helpers detect missing DATABASE_URL and throw DatabaseNotConfiguredError", () => {
@@ -33,4 +36,39 @@ test("Database helper rejects invalid connection strings cleanly", () => {
     if (prevDb !== undefined) process.env.DATABASE_URL = prevDb;
     else delete process.env.DATABASE_URL;
   }
+});
+
+test("Transient DB retry retries connect timeouts cleanly and avoids retrying non-transient errors", async () => {
+  const timeoutErr = Object.assign(new Error("fetch failed"), {
+    sourceError: {
+      cause: { code: "UND_ERR_CONNECT_TIMEOUT" },
+    },
+  });
+  assert.equal(isTransientDbError(timeoutErr), true);
+
+  let attempts = 0;
+  const result = await withDbRetry(async () => {
+    attempts += 1;
+    if (attempts < 2) throw timeoutErr;
+    return "ok";
+  });
+  assert.equal(result, "ok");
+  assert.equal(attempts, 2);
+
+  let fatalAttempts = 0;
+  await assert.rejects(() =>
+    withDbRetry(async () => {
+      fatalAttempts += 1;
+      throw new Error("syntax error at or near SELECT");
+    })
+  );
+  assert.equal(fatalAttempts, 1);
+});
+
+test("Database log sanitizer redacts Postgres credentials", () => {
+  const raw =
+    "Error connecting to postgresql://user_abc:super_secret@ep-test.neon.tech/neondb";
+  const cleaned = sanitizeDbErrorForLog(new Error(raw));
+  assert.equal(cleaned.includes("super_secret"), false);
+  assert.equal(cleaned.includes("postgresql://[redacted]@ep-test.neon.tech"), true);
 });

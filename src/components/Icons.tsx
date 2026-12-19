@@ -6,7 +6,7 @@ const baseProps = {
   viewBox: "0 0 24 24",
   fill: "none",
   stroke: "currentColor",
-  strokeWidth: 1.75,
+  strokeWidth: 1.5,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
   "aria-hidden": true,
@@ -15,22 +15,22 @@ const baseProps = {
 export function BrandMark({ className = "size-6" }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 32 32"
+      viewBox="0 0 28 28"
       fill="none"
       className={className}
       aria-hidden="true"
     >
-      <rect width="32" height="32" rx="8" fill="currentColor" fillOpacity="0.12" />
+      <rect width="28" height="28" rx="6" fill="currentColor" fillOpacity="0.16" />
       <path
-        d="M9.5 20.5h12.25a4.25 4.25 0 0 0 .45-8.48A5.75 5.75 0 0 0 11 10.6a4.5 4.5 0 0 0-1.5 9.9Z"
+        d="M8.25 17.75h10.75a3.5 3.5 0 0 0 .35-6.98A4.75 4.75 0 0 0 9.6 9.55a3.75 3.75 0 0 0-1.35 8.2Z"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.65"
         strokeLinejoin="round"
       />
       <path
-        d="M12.5 23.5h7"
+        d="M11 20.5h6"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.65"
         strokeLinecap="round"
       />
     </svg>
@@ -112,6 +112,22 @@ export function ArrowRightIcon(props: IconProps) {
   );
 }
 
+export function ChevronRightIcon(props: IconProps) {
+  return (
+    <svg {...baseProps} {...props}>
+      <path d="m9 6 6 6-6 6" />
+    </svg>
+  );
+}
+
+export function ChevronDownIcon(props: IconProps) {
+  return (
+    <svg {...baseProps} {...props}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
 export function LayersIcon(props: IconProps) {
   return (
     <svg {...baseProps} {...props}>
@@ -188,11 +204,57 @@ export function CheckCircleIcon(props: IconProps) {
   );
 }
 
+export function CheckIcon(props: IconProps) {
+  return (
+    <svg {...baseProps} {...props}>
+      <path d="m5 12 5 5 9-9" />
+    </svg>
+  );
+}
+
 export function RotateCcwIcon(props: IconProps) {
   return (
     <svg {...baseProps} {...props}>
       <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
       <path d="M3 3v5h5" />
+    </svg>
+  );
+}
+
+export function SearchIcon(props: IconProps) {
+  return (
+    <svg {...baseProps} {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  );
+}
+
+export function CopyIcon(props: IconProps) {
+  return (
+    <svg {...baseProps} {...props}>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  );
+}
+
+export function PrinterIcon(props: IconProps) {
+  return (
+    <svg {...baseProps} {...props}>
+      <path d="M6 9V3h12v6" />
+      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+      <rect x="6" y="14" width="12" height="7" rx="1" />
+    </svg>
+  );
+}
+
+export function TrashIcon(props: IconProps) {
+  return (
+    <svg {...baseProps} {...props}>
+      <path d="M3 6h18" />
+      <path d="M8 6V4h8v2" />
+      <path d="M6 6v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6" />
     </svg>
   );
 }

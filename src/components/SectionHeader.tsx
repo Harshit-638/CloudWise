@@ -14,11 +14,11 @@ export function SectionHeader({
   action,
 }: SectionHeaderProps) {
   return (
-    <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <h2
           id={id}
-          className="text-lg font-bold tracking-tight text-foreground"
+          className="text-base font-semibold tracking-tight text-foreground"
         >
           {title}
         </h2>

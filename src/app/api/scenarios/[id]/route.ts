@@ -2,6 +2,8 @@ import { connection, NextResponse } from "next/server";
 import {
   DatabaseNotConfiguredError,
   isDatabaseConfigured,
+  isTransientDbError,
+  sanitizeDbErrorForLog,
 } from "@/lib/db";
 import {
   deleteScenarioById,
@@ -53,7 +55,16 @@ export async function GET(
     if (error instanceof DatabaseNotConfiguredError) {
       return NextResponse.json({ error: error.message }, { status: 503 });
     }
-    console.error("Failed to fetch scenario:", error);
+    console.error("Failed to fetch scenario:", sanitizeDbErrorForLog(error));
+    if (isTransientDbError(error)) {
+      return NextResponse.json(
+        {
+          error:
+            "Database connection timed out while retrieving scenario. Please try again.",
+        },
+        { status: 503, headers: { "Retry-After": "2" } }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to retrieve scenario from PostgreSQL." },
       { status: 500 }
@@ -92,7 +103,16 @@ export async function DELETE(
     }
     return NextResponse.json({ deleted: true, id }, { status: 200 });
   } catch (error) {
-    console.error("Failed to delete scenario:", error);
+    console.error("Failed to delete scenario:", sanitizeDbErrorForLog(error));
+    if (isTransientDbError(error)) {
+      return NextResponse.json(
+        {
+          error:
+            "Database connection timed out while deleting scenario. Please try again.",
+        },
+        { status: 503, headers: { "Retry-After": "2" } }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to delete scenario." },
       { status: 500 }

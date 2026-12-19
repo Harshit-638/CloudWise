@@ -5,14 +5,27 @@ import { Suspense } from "react";
 import { EstimateResults } from "@/components/advisor/EstimateResults";
 import { WorkloadReview } from "@/components/advisor/WorkloadReview";
 import { AlertCircleIcon, ArrowRightIcon } from "@/components/Icons";
+import { CopyLinkButton } from "@/components/scenarios/CopyLinkButton";
+import { PrintReportButton } from "@/components/scenarios/PrintReportButton";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { PROJECT_INFO } from "@/config/cloudwise";
-import { isDatabaseConfigured } from "@/lib/db";
+import { isDatabaseConfigured, sanitizeDbErrorForLog } from "@/lib/db";
 import { getScenarioById, isValidScenarioId } from "@/lib/scenarios";
 
 export const metadata: Metadata = {
   title: `Shared Scenario — ${PROJECT_INFO.name}`,
   description: "Shareable CloudWise scenario report and cost comparison.",
 };
+
+function formatSavedTimestamp(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return isoString;
+  return `${date.toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  })} IST`;
+}
 
 async function ScenarioDetailContent({
   params,
@@ -24,20 +37,20 @@ async function ScenarioDetailContent({
 
   if (!isValidScenarioId(id)) {
     return (
-      <section className="card-surface rounded-2xl border border-error/40 bg-surface p-8 text-center">
+      <section className="card-surface rounded-xl border border-error/35 bg-surface p-8 text-center">
         <AlertCircleIcon className="mx-auto size-8 text-error" />
-        <h1 className="mt-3 text-xl font-bold text-foreground">
-          Invalid Scenario ID
+        <h1 className="mt-3 text-lg font-semibold text-foreground">
+          Invalid scenario ID
         </h1>
-        <p className="mt-2 text-sm text-foreground-muted">
+        <p className="mt-2 text-sm text-foreground-secondary">
           The scenario identifier <code className="font-mono">{id}</code> is
           not a valid UUID.
         </p>
         <Link
           href="/scenarios"
-          className="mt-6 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground"
+          className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
         >
-          <span>View Saved Scenarios</span>
+          <span>View saved scenarios</span>
           <ArrowRightIcon className="size-4" />
         </Link>
       </section>
@@ -46,21 +59,21 @@ async function ScenarioDetailContent({
 
   if (!isDatabaseConfigured()) {
     return (
-      <section className="card-surface rounded-2xl border border-amber/40 bg-surface p-8 text-center">
+      <section className="card-surface rounded-xl border border-amber/35 bg-surface p-8 text-center">
         <AlertCircleIcon className="mx-auto size-8 text-amber" />
-        <h1 className="mt-3 text-xl font-bold text-foreground">
-          Database Not Configured
+        <h1 className="mt-3 text-lg font-semibold text-foreground">
+          Database not configured
         </h1>
-        <p className="mt-2 text-sm text-foreground-muted">
+        <p className="mt-2 text-sm text-foreground-secondary">
           Shared scenario lookup requires{" "}
           <code className="font-mono">DATABASE_URL</code> (Neon PostgreSQL) to
           be configured in the environment.
         </p>
         <Link
           href="/advisor"
-          className="mt-6 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground"
+          className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
         >
-          <span>Open Cost Advisor</span>
+          <span>Open cost advisor</span>
           <ArrowRightIcon className="size-4" />
         </Link>
       </section>
@@ -72,25 +85,27 @@ async function ScenarioDetailContent({
   try {
     scenario = await getScenarioById(id);
   } catch (error) {
+    console.error(
+      "Failed to fetch scenario by ID from PostgreSQL:",
+      sanitizeDbErrorForLog(error)
+    );
     dbError =
-      error instanceof Error
-        ? error.message
-        : "Database connection failed while fetching this scenario.";
+      "Unable to connect to the database while loading this scenario. Please try again shortly.";
   }
 
   if (dbError) {
     return (
-      <section className="card-surface rounded-2xl border border-error/40 bg-surface p-8 text-center">
+      <section className="card-surface rounded-xl border border-error/35 bg-surface p-8 text-center">
         <AlertCircleIcon className="mx-auto size-8 text-error" />
-        <h1 className="mt-3 text-xl font-bold text-foreground">
-          Unable to Connect to Database
+        <h1 className="mt-3 text-lg font-semibold text-foreground">
+          Unable to connect to database
         </h1>
-        <p className="mt-2 text-sm text-foreground-muted">{dbError}</p>
+        <p className="mt-2 text-sm text-foreground-secondary">{dbError}</p>
         <Link
           href="/scenarios"
-          className="mt-6 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground"
+          className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
         >
-          <span>Back to Saved Scenarios</span>
+          <span>Back to saved scenarios</span>
           <ArrowRightIcon className="size-4" />
         </Link>
       </section>
@@ -99,20 +114,20 @@ async function ScenarioDetailContent({
 
   if (!scenario) {
     return (
-      <section className="card-surface rounded-2xl border border-border bg-surface p-8 text-center">
+      <section className="card-surface rounded-xl border border-border-subtle bg-surface p-8 text-center">
         <AlertCircleIcon className="mx-auto size-8 text-foreground-muted" />
-        <h1 className="mt-3 text-xl font-bold text-foreground">
-          Scenario Not Found
+        <h1 className="mt-3 text-lg font-semibold text-foreground">
+          Scenario not found
         </h1>
-        <p className="mt-2 text-sm text-foreground-muted">
+        <p className="mt-2 text-sm text-foreground-secondary">
           No saved scenario exists with ID{" "}
           <code className="font-mono">{id}</code>.
         </p>
         <Link
           href="/scenarios"
-          className="mt-6 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground"
+          className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:bg-accent-hover"
         >
-          <span>Back to Saved Scenarios</span>
+          <span>Back to saved scenarios</span>
           <ArrowRightIcon className="size-4" />
         </Link>
       </section>
@@ -121,22 +136,39 @@ async function ScenarioDetailContent({
 
   return (
     <div className="space-y-6">
-      <header className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-          <span className="rounded-full bg-accent-soft px-2.5 py-1 text-accent">
-            Shared Scenario Report
-          </span>
-          <span className="rounded-full border border-border bg-surface px-2.5 py-1 font-mono text-foreground-muted">
-            ID: {scenario.id}
-          </span>
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          {scenario.workloadName}
-        </h1>
-        <p className="text-xs text-foreground-muted">
-          Saved on {new Date(scenario.createdAt).toLocaleString("en-IN")}
-        </p>
-      </header>
+      <PageHeader
+        section="Shared scenario"
+        title={scenario.workloadName}
+        description="Complete 720-hour cost comparison, rule-based service recommendation, and 24-hour elasticity profile retrieved from Neon PostgreSQL."
+        meta={
+          <div className="flex flex-wrap items-center gap-3">
+            <span>
+              Scenario ID:{" "}
+              <code className="font-mono text-foreground">{scenario.id}</code>
+            </span>
+            <span aria-hidden="true" className="text-border">
+              ·
+            </span>
+            <span>Saved {formatSavedTimestamp(scenario.createdAt)}</span>
+          </div>
+        }
+        actions={
+          <>
+            <CopyLinkButton
+              href={`/scenario/${scenario.id}`}
+              label="Copy share link"
+            />
+            <PrintReportButton />
+            <Link
+              href="/scenarios"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
+            >
+              <span>All scenarios</span>
+              <ArrowRightIcon className="size-4" />
+            </Link>
+          </>
+        }
+      />
 
       <EstimateResults estimate={scenario.estimate} />
       <WorkloadReview
@@ -155,7 +187,7 @@ export default function SharedScenarioPage({
   return (
     <Suspense
       fallback={
-        <div className="card-surface animate-pulse rounded-2xl border border-border-subtle bg-surface p-8 text-sm text-foreground-muted">
+        <div className="card-surface rounded-xl border border-border-subtle bg-surface p-8 text-sm text-foreground-muted">
           Loading saved scenario report...
         </div>
       }

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { FullEstimateResponse } from "../types/estimate";
 import type { WorkloadInput } from "../types/workload";
-import { ensureScenariosTable, getSql } from "./db";
+import { ensureScenariosTable, getSql, withDbRetry } from "./db";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,41 +37,42 @@ export async function saveScenario(
   estimate: FullEstimateResponse
 ): Promise<SavedScenarioRecord> {
   await ensureScenariosTable();
-  const sql = getSql();
   const id = randomUUID();
-
-  const rows = await sql`
-    INSERT INTO scenarios (
-      id,
-      workload_name,
-      users,
-      recommended_service_model,
-      recommended_deployment_model,
-      estimated_monthly_total_inr,
-      workload_json,
-      estimate_json
-    )
-    VALUES (
-      ${id}::uuid,
-      ${workload.workloadName},
-      ${workload.users},
-      ${estimate.recommendation.recommendedServiceModel},
-      ${estimate.recommendation.recommendedDeploymentModel},
-      ${estimate.recommendation.estimatedMonthlyTotalInr},
-      ${JSON.stringify(workload)}::jsonb,
-      ${JSON.stringify(estimate)}::jsonb
-    )
-    RETURNING
-      id::text,
-      workload_name,
-      users,
-      recommended_service_model,
-      recommended_deployment_model,
-      estimated_monthly_total_inr,
-      workload_json,
-      estimate_json,
-      created_at
-  `;
+  const rows = await withDbRetry(() => {
+    const sql = getSql();
+    return sql`
+      INSERT INTO scenarios (
+        id,
+        workload_name,
+        users,
+        recommended_service_model,
+        recommended_deployment_model,
+        estimated_monthly_total_inr,
+        workload_json,
+        estimate_json
+      )
+      VALUES (
+        ${id}::uuid,
+        ${workload.workloadName},
+        ${workload.users},
+        ${estimate.recommendation.recommendedServiceModel},
+        ${estimate.recommendation.recommendedDeploymentModel},
+        ${estimate.recommendation.estimatedMonthlyTotalInr},
+        ${JSON.stringify(workload)}::jsonb,
+        ${JSON.stringify(estimate)}::jsonb
+      )
+      RETURNING
+        id::text,
+        workload_name,
+        users,
+        recommended_service_model,
+        recommended_deployment_model,
+        estimated_monthly_total_inr,
+        workload_json,
+        estimate_json,
+        created_at
+    `;
+  });
 
   const row = rows[0];
   return {
@@ -91,23 +92,25 @@ export async function listScenarios(
   limit = 50
 ): Promise<SavedScenarioRecord[]> {
   await ensureScenariosTable();
-  const sql = getSql();
 
-  const rows = await sql`
-    SELECT
-      id::text,
-      workload_name,
-      users,
-      recommended_service_model,
-      recommended_deployment_model,
-      estimated_monthly_total_inr,
-      workload_json,
-      estimate_json,
-      created_at
-    FROM scenarios
-    ORDER BY created_at DESC
-    LIMIT ${limit}
-  `;
+  const rows = await withDbRetry(() => {
+    const sql = getSql();
+    return sql`
+      SELECT
+        id::text,
+        workload_name,
+        users,
+        recommended_service_model,
+        recommended_deployment_model,
+        estimated_monthly_total_inr,
+        workload_json,
+        estimate_json,
+        created_at
+      FROM scenarios
+      ORDER BY created_at DESC
+      LIMIT ${limit}
+    `;
+  });
 
   return rows.map((row) => ({
     id: String(row.id),
@@ -129,23 +132,25 @@ export async function getScenarioById(
     return null;
   }
   await ensureScenariosTable();
-  const sql = getSql();
 
-  const rows = await sql`
-    SELECT
-      id::text,
-      workload_name,
-      users,
-      recommended_service_model,
-      recommended_deployment_model,
-      estimated_monthly_total_inr,
-      workload_json,
-      estimate_json,
-      created_at
-    FROM scenarios
-    WHERE id = ${id}::uuid
-    LIMIT 1
-  `;
+  const rows = await withDbRetry(() => {
+    const sql = getSql();
+    return sql`
+      SELECT
+        id::text,
+        workload_name,
+        users,
+        recommended_service_model,
+        recommended_deployment_model,
+        estimated_monthly_total_inr,
+        workload_json,
+        estimate_json,
+        created_at
+      FROM scenarios
+      WHERE id = ${id}::uuid
+      LIMIT 1
+    `;
+  });
 
   if (rows.length === 0) return null;
   const row = rows[0];
@@ -168,12 +173,14 @@ export async function deleteScenarioById(id: string): Promise<boolean> {
     return false;
   }
   await ensureScenariosTable();
-  const sql = getSql();
 
-  const rows = await sql`
-    DELETE FROM scenarios
-    WHERE id = ${id}::uuid
-    RETURNING id::text
-  `;
+  const rows = await withDbRetry(() => {
+    const sql = getSql();
+    return sql`
+      DELETE FROM scenarios
+      WHERE id = ${id}::uuid
+      RETURNING id::text
+    `;
+  });
   return rows.length > 0;
 }

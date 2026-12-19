@@ -1,72 +1,77 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light dark;
-  --background: #f8fafc;
+  color-scheme: light;
+  --rail-bg: #17212b;
+  --rail-surface: rgba(255, 255, 255, 0.06);
+  --rail-surface-active: rgba(255, 255, 255, 0.11);
+  --rail-border: rgba(255, 255, 255, 0.1);
+  --rail-foreground: #f8fafc;
+  --rail-muted: #94a3b8;
+
+  --background: #f5f6f7;
   --surface: #ffffff;
-  --surface-muted: #f1f5f9;
-  --foreground: #0f172a;
-  --foreground-muted: #475569;
+  --surface-muted: #f8fafc;
+  --foreground: #17212b;
+  --foreground-secondary: #475569;
+  --foreground-muted: #59687d;
+
   --border: #cbd5e1;
   --border-subtle: #e2e8f0;
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-soft: #dbeafe;
+
+  --accent: #315fea;
+  --accent-hover: #244fd4;
+  --accent-soft: #eef2ff;
   --accent-foreground: #ffffff;
+
   --teal: #0f766e;
-  --teal-soft: #ccfbf1;
+  --teal-soft: #f0fdfa;
+
   --amber: #b45309;
   --amber-soft: #fef3c7;
-  --error: #b91c1c;
+
+  --error: #c23030;
   --error-soft: #fef2f2;
-  --success: #047857;
+
+  --success: #1c7850;
   --success-soft: #ecfdf5;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b1120;
-    --surface: #111827;
-    --surface-muted: #1e293b;
-    --foreground: #f8fafc;
-    --foreground-muted: #94a3b8;
-    --border: #334155;
-    --border-subtle: #1e293b;
-    --accent: #60a5fa;
-    --accent-hover: #93c5fd;
-    --accent-soft: #172554;
-    --accent-foreground: #0b1120;
-    --teal: #2dd4bf;
-    --teal-soft: #134e4a;
-    --amber: #fbbf24;
-    --amber-soft: #451a03;
-    --error: #fca5a5;
-    --error-soft: #450a0a;
-    --success: #6ee7b7;
-    --success-soft: #064e3b;
-  }
-}
-
 @theme inline {
+  --color-rail-bg: var(--rail-bg);
+  --color-rail-surface: var(--rail-surface);
+  --color-rail-surface-active: var(--rail-surface-active);
+  --color-rail-border: var(--rail-border);
+  --color-rail-foreground: var(--rail-foreground);
+  --color-rail-muted: var(--rail-muted);
+
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
   --color-foreground: var(--foreground);
+  --color-foreground-secondary: var(--foreground-secondary);
   --color-foreground-muted: var(--foreground-muted);
+
   --color-border: var(--border);
   --color-border-subtle: var(--border-subtle);
+
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-accent-foreground: var(--accent-foreground);
+
   --color-teal: var(--teal);
   --color-teal-soft: var(--teal-soft);
+
   --color-amber: var(--amber);
   --color-amber-soft: var(--amber-soft);
+
   --color-error: var(--error);
   --color-error-soft: var(--error-soft);
+
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
+
   --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
@@ -75,6 +80,11 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
@@ -85,20 +95,35 @@ body {
 /* Native mobile navigation drawer modal dialog */
 dialog.nav-drawer {
   inset: 0;
-  width: min(19rem, 85dvw);
+  width: min(17.5rem, 84dvw);
   max-width: none;
   height: 100dvh;
   max-height: none;
   margin: 0;
   padding: 0;
   border: 0;
-  border-inline-end: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--foreground);
+  border-inline-end: 1px solid var(--rail-border);
+  background: var(--rail-bg);
+  color: var(--rail-foreground);
 }
 
 dialog.nav-drawer::backdrop {
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(23, 33, 43, 0.56);
+}
+
+dialog.confirm-modal {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--foreground);
+  width: min(26rem, calc(100dvw - 2rem));
+  box-shadow: 0 12px 32px rgba(23, 33, 43, 0.14);
+}
+
+dialog.confirm-modal::backdrop {
+  background: rgba(23, 33, 43, 0.45);
 }
 
 @media (forced-colors: active) {
@@ -112,33 +137,51 @@ dialog.nav-drawer::backdrop {
   }
 }
 
-.nav-link[aria-current="page"] {
-  background: var(--accent-soft);
-  color: var(--accent);
+.rail-link[aria-current="page"] {
+  background: var(--rail-surface-active);
+  color: var(--rail-foreground);
   border-inline-start-color: var(--accent);
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.card-surface {
+  box-shadow: 0 1px 2px rgba(23, 33, 43, 0.04);
 }
 
 .card-container {
   container-type: inline-size;
 }
 
+.print-only {
+  display: none;
+}
+
 @media print {
   aside,
-  header,
-  footer,
+  header.app-topbar,
+  footer.app-footer,
   .no-print {
     display: none !important;
   }
 
+  .print-only {
+    display: block !important;
+  }
+
   body {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #17212b !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .card-surface {
     break-inside: avoid;
     border-color: #cbd5e1 !important;
     box-shadow: none !important;
+  }
+
+  details > * {
+    display: block;
   }
 }

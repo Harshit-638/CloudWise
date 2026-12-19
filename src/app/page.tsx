@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { EmptyState } from "@/components/EmptyState";
 import {
   ActivityIcon,
   ArrowRightIcon,
@@ -12,6 +15,9 @@ import {
   UsersIcon,
 } from "@/components/Icons";
 import { SectionHeader } from "@/components/SectionHeader";
+import { MetricStrip } from "@/components/ui/MetricStrip";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
   DEPLOYMENT_MODELS,
   OFFICIAL_PARAM_CARDS,
@@ -20,6 +26,15 @@ import {
   type DeploymentModelInfo,
   type ServiceModelInfo,
 } from "@/config/cloudwise";
+import { isDatabaseConfigured } from "@/lib/db";
+import { listScenarios, type SavedScenarioRecord } from "@/lib/scenarios";
+
+function formatInr(amount: number): string {
+  return `₹${amount.toLocaleString("en-IN", {
+    minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
 function getServiceIcon(id: ServiceModelInfo["id"]) {
   switch (id) {
@@ -58,12 +73,12 @@ function ResponsibilityBar({
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-foreground-muted">
-        <span>You manage ({customerPercent}%)</span>
+      <div className="flex items-center justify-between gap-2 text-xs text-foreground-muted">
+        <span>Customer ({customerPercent}%)</span>
         <span>Provider ({providerPercent}%)</span>
       </div>
       <div
-        className="flex h-2 w-full overflow-hidden rounded-full border border-border-subtle bg-surface-muted"
+        className="flex h-1.5 w-full overflow-hidden rounded-full bg-surface-muted ring-1 ring-border-subtle"
         role="img"
         aria-label={`${customerPercent}% customer managed, ${providerPercent}% provider managed`}
       >
@@ -87,139 +102,177 @@ function ResponsibilityBar({
 const QUICK_ACTIONS = [
   {
     id: "estimate",
-    title: "Create Cost Estimate",
+    title: "Create cost estimate",
     description:
-      "Configure workload specs and preview how IaaS, PaaS, and SaaS compare across a 720-hour billing month.",
+      "Enter workload specs, compare all five models over 720 hours, and inspect recommendations.",
     href: "/advisor",
-    cta: "Go to Cost Advisor",
-    badge: "Estimate & Recommend",
+    cta: "Open Cost Advisor",
     Icon: CalculatorIcon,
   },
   {
     id: "simulator",
-    title: "Open Elasticity Simulator",
+    title: "Simulate 24-hour elasticity",
     description:
-      "Explore 24-hour demand scaling with the 70% target utilisation rule, 1-instance floor, and 1-hour scale-up lag.",
+      "Compare fixed peak provisioning vs. dynamic scaling with the 1-hour scale-up delay.",
     href: "/simulator",
-    cta: "Go to Simulator",
-    badge: "24h Scaling Lag",
+    cta: "Open Simulator",
     Icon: ActivityIcon,
   },
   {
     id: "scenarios",
-    title: "View Saved Scenarios",
+    title: "Inspect saved scenarios",
     description:
-      "Review persisted workload runs and compare configurations once Neon PostgreSQL storage is connected.",
+      "Browse persisted Neon PostgreSQL runs, compare two workloads side by side, or share reports.",
     href: "/scenarios",
-    cta: "Open Saved Scenarios",
-    badge: "Neon PostgreSQL",
+    cta: "View Saved Scenarios",
     Icon: DatabaseIcon,
   },
 ] as const;
 
+async function RecentScenariosBlock() {
+  await connection();
+  const configured = isDatabaseConfigured();
+  if (!configured) {
+    return (
+      <EmptyState
+        icon={<DatabaseIcon className="size-5" />}
+        title="Database persistence not configured"
+        description="Configure DATABASE_URL to save and list recent cloud cost scenarios."
+        actionLabel="Create cost estimate"
+        actionHref="/advisor"
+        headingAs="h3"
+      />
+    );
+  }
+
+  let recent: SavedScenarioRecord[] = [];
+  let loadFailed = false;
+  try {
+    recent = await listScenarios(3);
+  } catch {
+    loadFailed = true;
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="card-surface rounded-xl border border-border-subtle bg-surface px-5 py-4 text-sm text-foreground-secondary">
+        Unable to reach Neon PostgreSQL right now. Open{" "}
+        <Link href="/scenarios" className="font-medium text-accent underline">
+          Saved Scenarios
+        </Link>{" "}
+        to retry.
+      </div>
+    );
+  }
+
+  if (recent.length === 0) {
+    return (
+      <EmptyState
+        icon={<DatabaseIcon className="size-5" />}
+        title="No saved scenarios yet"
+        description="Run a workload calculation in Cost Advisor and save it to Neon PostgreSQL to view recent runs here."
+        actionLabel="Open Cost Advisor"
+        actionHref="/advisor"
+        headingAs="h3"
+      />
+    );
+  }
+
+  return (
+    <div className="card-surface overflow-hidden rounded-xl border border-border-subtle bg-surface">
+      <ul className="divide-y divide-border-subtle">
+        {recent.map((item) => (
+          <li key={item.id}>
+            <Link
+              href={`/scenario/${item.id}`}
+              className="flex flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-surface-muted sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-foreground">
+                  {item.workloadName}
+                </p>
+                <p className="mt-0.5 text-xs text-foreground-muted">
+                  {item.recommendedServiceModel} ·{" "}
+                  {item.recommendedDeploymentModel} ·{" "}
+                  {item.users.toLocaleString("en-IN")} users
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <span className="font-mono text-sm font-medium tabular-nums text-foreground">
+                  {formatInr(item.estimatedMonthlyTotalInr)}/mo
+                </span>
+                <ArrowRightIcon className="size-4 text-foreground-muted" />
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
+  const paramMetrics = OFFICIAL_PARAM_CARDS.map((p) => ({
+    id: p.id,
+    label: p.label,
+    value: p.value,
+    detail: p.detail,
+  }));
+
   return (
     <div className="space-y-8">
-      {/* Hero Overview */}
-      <section className="card-surface rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-accent">
-            <span
-              aria-hidden="true"
-              className="size-1.5 rounded-full bg-accent"
-            />
-            {PROJECT_INFO.problemStatement}
-          </span>
-          <span className="rounded-full border border-border bg-surface-muted px-3 py-1 text-foreground">
-            {PROJECT_INFO.stage}
-          </span>
-          <span className="rounded-full border border-border-subtle px-3 py-1 font-mono text-foreground-muted">
-            {PROJECT_INFO.subjectCode}
-          </span>
-        </div>
-
-        <h1 className="mt-4 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          {PROJECT_INFO.title}
-        </h1>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-foreground-muted sm:text-base">
-          {PROJECT_INFO.shortDescription}
-        </p>
-
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <Link
-            href="/advisor"
-            className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
-          >
-            <CalculatorIcon className="size-4" />
-            <span>Create Cost Estimate</span>
-            <ArrowRightIcon className="size-4" />
-          </Link>
-          <Link
-            href="/simulator"
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
-          >
-            <ActivityIcon className="size-4" />
-            <span>Open Elasticity Simulator</span>
-          </Link>
-        </div>
-
-        <div className="mt-6 border-t border-border-subtle pt-4 text-xs text-foreground-muted">
-          Developed by{" "}
-          <span className="font-semibold text-foreground">
-            {PROJECT_INFO.student}
-          </span>{" "}
-          · Roll Number{" "}
-          <span className="font-mono font-medium text-foreground">
-            {PROJECT_INFO.rollNumber}
-          </span>{" "}
-          · {PROJECT_INFO.subject}
-        </div>
-      </section>
+      <PageHeader
+        section="Dashboard"
+        title={PROJECT_INFO.title}
+        description={PROJECT_INFO.shortDescription}
+        actions={
+          <>
+            <Link
+              href="/advisor"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent-hover"
+            >
+              <CalculatorIcon className="size-4" />
+              <span>Create cost estimate</span>
+            </Link>
+            <Link
+              href="/simulator"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
+            >
+              <ActivityIcon className="size-4" />
+              <span>Open elasticity simulator</span>
+            </Link>
+          </>
+        }
+      />
 
       {/* Official Course Parameters */}
       <section aria-labelledby="parameters-heading">
         <SectionHeader
           id="parameters-heading"
-          title="Official Simulation Parameters"
-          description="Single source of truth stored in src/config/cloudwise.ts and shared across every module."
+          title="Official simulation parameters"
+          description="Shared Problem 2 baselines configured in src/config/cloudwise.ts."
           action={
-            <Link
+            <a
               href="/health"
-              className="font-mono text-xs font-medium text-accent underline underline-offset-2 hover:text-accent-hover"
+              className="font-mono text-xs font-medium text-accent underline decoration-accent/40 underline-offset-2 hover:text-accent-hover"
             >
-              View live /health JSON
-            </Link>
+              View /health JSON
+            </a>
           }
         />
-
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {OFFICIAL_PARAM_CARDS.map((param) => (
-            <article
-              key={param.id}
-              className="card-surface rounded-xl border border-border-subtle bg-surface p-5"
-            >
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">
-                {param.label}
-              </h3>
-              <p className="mt-2 font-mono text-3xl font-bold tracking-tight text-foreground">
-                {param.value}
-              </p>
-              <p className="mt-2 text-xs leading-5 text-foreground-muted">
-                {param.detail}
-              </p>
-            </article>
-          ))}
-        </div>
+        <MetricStrip
+          items={paramMetrics}
+          ariaLabel="Official CloudWise parameters"
+        />
       </section>
 
       {/* Quick Actions */}
       <section aria-labelledby="quick-actions-heading">
         <SectionHeader
           id="quick-actions-heading"
-          title="Quick Actions"
-          description="Navigate directly to CloudWise workflows—each destination clearly indicates its implementation stage."
+          title="Workflows"
+          description="Jump directly into cost analysis, elasticity modelling, or saved comparisons."
         />
-
         <div className="grid gap-4 md:grid-cols-3">
           {QUICK_ACTIONS.map((action) => {
             const Icon = action.Icon;
@@ -227,26 +280,23 @@ export default function DashboardPage() {
               <Link
                 key={action.id}
                 href={action.href}
-                className="group block rounded-2xl"
+                className="group block rounded-xl"
               >
-                <article className="card-surface flex h-full flex-col rounded-2xl border border-border-subtle bg-surface p-6 transition-colors group-hover:border-accent">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-                      <Icon className="size-5" />
+                <article className="card-surface flex h-full flex-col rounded-xl border border-border-subtle bg-surface p-5 transition-colors group-hover:border-accent">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted text-accent">
+                      <Icon className="size-4" />
                     </span>
-                    <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-foreground-muted">
-                      {action.badge}
-                    </span>
+                    <h3 className="text-sm font-semibold text-foreground group-hover:text-accent">
+                      {action.title}
+                    </h3>
                   </div>
-                  <h3 className="mt-4 text-base font-bold text-foreground group-hover:text-accent">
-                    {action.title}
-                  </h3>
-                  <p className="mt-2 flex-1 text-sm leading-6 text-foreground-muted">
+                  <p className="mt-2.5 flex-1 text-xs leading-5 text-foreground-secondary">
                     {action.description}
                   </p>
-                  <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
+                  <p className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-medium text-accent">
                     <span>{action.cta}</span>
-                    <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+                    <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                   </p>
                 </article>
               </Link>
@@ -255,12 +305,38 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {/* Recent Saved Scenarios (Real Neon DB Data) */}
+      <section aria-labelledby="recent-scenarios-heading">
+        <SectionHeader
+          id="recent-scenarios-heading"
+          title="Recent saved scenarios"
+          description="Live scenarios stored in Neon PostgreSQL."
+          action={
+            <Link
+              href="/scenarios"
+              className="text-xs font-medium text-accent hover:text-accent-hover"
+            >
+              View all scenarios
+            </Link>
+          }
+        />
+        <Suspense
+          fallback={
+            <div className="card-surface rounded-xl border border-border-subtle bg-surface px-5 py-4 text-xs text-foreground-muted">
+              Loading recent scenarios...
+            </div>
+          }
+        >
+          <RecentScenariosBlock />
+        </Suspense>
+      </section>
+
       {/* Cloud Service Models */}
       <section aria-labelledby="service-models-heading">
         <SectionHeader
           id="service-models-heading"
-          title="Cloud Service Models"
-          description="Compare how infrastructure and software responsibilities shift between your team and the provider."
+          title="Cloud service models"
+          description="Operational responsibility split and cost structure across IaaS, PaaS, and SaaS."
         />
 
         <div className="grid gap-4 lg:grid-cols-3">
@@ -274,61 +350,48 @@ export default function DashboardPage() {
             return (
               <article
                 key={model.id}
-                className="card-surface card-container flex flex-col rounded-2xl border border-border-subtle bg-surface p-6"
+                className="card-surface flex flex-col rounded-xl border border-border-subtle bg-surface p-5"
               >
-                <header className="flex items-start justify-between gap-3">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="inline-block rounded-md bg-accent-soft px-2 py-0.5 font-mono text-xs font-bold text-accent">
-                      {model.acronym}
-                    </span>
-                    <h3 className="mt-2 text-base font-bold text-foreground">
+                    <div className="flex items-center gap-2">
+                      <StatusBadge tone="accent">{model.acronym}</StatusBadge>
+                      <span className="text-xs text-foreground-muted">
+                        {model.managementSplit}
+                      </span>
+                    </div>
+                    <h3 className="mt-2 text-base font-semibold text-foreground">
                       {model.name}
                     </h3>
-                    <p className="text-xs text-foreground-muted">
-                      {model.tagline}
-                    </p>
                   </div>
-                  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted text-foreground">
+                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted text-foreground-secondary">
                     <Icon className="size-4" />
                   </span>
-                </header>
+                </div>
 
-                <div className="mt-4 flex flex-1 flex-col gap-4">
-                  <p className="text-sm leading-6 text-foreground-muted">
-                    {model.summary}
-                  </p>
+                <p className="mt-2.5 flex-1 text-xs leading-5 text-foreground-secondary">
+                  {model.summary}
+                </p>
 
+                <div className="mt-4">
                   <ResponsibilityBar
                     customerCount={customerCount}
                     providerCount={providerCount}
                   />
-
-                  <dl className="space-y-2 border-t border-border-subtle pt-3 text-xs">
-                    <div>
-                      <dt className="font-semibold text-foreground">
-                        Best suited for
-                      </dt>
-                      <dd className="mt-0.5 leading-5 text-foreground-muted">
-                        {model.bestFor}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="font-semibold text-foreground">
-                        Cost profile
-                      </dt>
-                      <dd className="mt-0.5 leading-5 text-foreground-muted">
-                        {model.costProfile}
-                      </dd>
-                    </div>
-                  </dl>
                 </div>
 
-                <footer className="mt-4 border-t border-border-subtle pt-3 text-[11px] font-medium text-foreground-muted">
-                  Responsibility split:{" "}
-                  <span className="text-foreground">
-                    {model.managementSplit}
-                  </span>
-                </footer>
+                <dl className="mt-4 space-y-2 border-t border-border-subtle pt-3 text-xs">
+                  <div>
+                    <dt className="font-medium text-foreground">Best for</dt>
+                    <dd className="text-foreground-secondary">{model.bestFor}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-foreground">Cost profile</dt>
+                    <dd className="text-foreground-secondary">
+                      {model.costProfile}
+                    </dd>
+                  </div>
+                </dl>
               </article>
             );
           })}
@@ -339,8 +402,8 @@ export default function DashboardPage() {
       <section aria-labelledby="deployment-models-heading">
         <SectionHeader
           id="deployment-models-heading"
-          title="Cloud Deployment Models"
-          description="Understand ownership, governance control, and cost trade-offs across all four deployment models."
+          title="Cloud deployment models"
+          description="Ownership, control posture, and cost structure across all four deployment topologies."
         />
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -350,42 +413,38 @@ export default function DashboardPage() {
             return (
               <article
                 key={model.id}
-                className="card-surface flex flex-col rounded-2xl border border-border-subtle bg-surface p-5"
+                className="card-surface flex flex-col rounded-xl border border-border-subtle bg-surface p-5"
               >
-                <header className="flex items-center gap-3">
-                  <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-accent">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface-muted text-accent">
                     <Icon className="size-4" />
                   </span>
                   <div className="min-w-0">
-                    <h3 className="text-base font-bold text-foreground">
+                    <h3 className="text-sm font-semibold text-foreground">
                       {model.name}
                     </h3>
-                    <p className="truncate text-[11px] text-foreground-muted">
+                    <p className="truncate text-xs text-foreground-muted">
                       {model.ownership}
                     </p>
                   </div>
-                </header>
+                </div>
 
-                <p className="mt-3 flex-1 text-xs leading-5 text-foreground-muted">
+                <p className="mt-3 flex-1 text-xs leading-5 text-foreground-secondary">
                   {model.summary}
                 </p>
 
-                <dl className="mt-4 space-y-2 border-t border-border-subtle pt-3 text-xs">
-                  <div>
-                    <dt className="font-semibold text-foreground">Control</dt>
-                    <dd className="text-foreground-muted">
-                      {model.controlLevel}
+                <dl className="mt-3.5 space-y-1.5 border-t border-border-subtle pt-3 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-foreground-muted">Control</dt>
+                    <dd className="text-right font-medium text-foreground">
+                      {model.controlLevel.split(" (")[0]}
                     </dd>
                   </div>
-                  <div>
-                    <dt className="font-semibold text-foreground">
-                      Cost model
-                    </dt>
-                    <dd className="text-foreground-muted">{model.costModel}</dd>
-                  </div>
-                  <div>
-                    <dt className="font-semibold text-foreground">Ideal for</dt>
-                    <dd className="text-foreground-muted">{model.idealFor}</dd>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-foreground-muted">Cost model</dt>
+                    <dd className="text-right text-foreground-secondary">
+                      {model.costModel}
+                    </dd>
                   </div>
                 </dl>
               </article>
