@@ -10,6 +10,8 @@
     "test": "tsc --strict --module commonjs --moduleResolution node --target es2022 --esModuleInterop --outDir .tmp-tests src/lib/validation/workload.test.ts src/lib/engine/cost.test.ts src/lib/engine/engine.test.ts src/lib/db.test.ts && node --test .tmp-tests/lib/validation/workload.test.js .tmp-tests/lib/engine/cost.test.js .tmp-tests/lib/engine/engine.test.js .tmp-tests/lib/db.test.js"
   },
   "dependencies": {
+    "@neon/config": "^1.18.1",
+    "@neon/env": "^2.1.30",
     "@neondatabase/serverless": "^1.2.2",
     "next": "16.5.3",
     "react": "19.3.1",
