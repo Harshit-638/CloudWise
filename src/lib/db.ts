@@ -90,7 +90,7 @@ export function sanitizeDbErrorForLog(error: unknown): string {
       ? `${error.name}: ${error.message}`
       : String(error);
   return raw.replace(
-    /postgres(?:ql)?:\/\/[^\s@]+@/gi,
+    /postgres(?:ql)?:\/\/\S+@/gi,
     "postgresql://[redacted]@"
   );
 }
@@ -116,24 +116,33 @@ export async function withDbRetry<T>(
 }
 
 let tableInitialized = false;
+let tableInitPromise: Promise<void> | null = null;
 
 export async function ensureScenariosTable(): Promise<void> {
   if (tableInitialized) return;
-  await withDbRetry(async () => {
-    const sql = getSql();
-    await sql`
-      CREATE TABLE IF NOT EXISTS scenarios (
-        id UUID PRIMARY KEY,
-        workload_name TEXT NOT NULL,
-        users INTEGER NOT NULL,
-        recommended_service_model TEXT NOT NULL,
-        recommended_deployment_model TEXT NOT NULL,
-        estimated_monthly_total_inr DOUBLE PRECISION NOT NULL,
-        workload_json JSONB NOT NULL,
-        estimate_json JSONB NOT NULL,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )
-    `;
-  });
-  tableInitialized = true;
+  if (!tableInitPromise) {
+    tableInitPromise = withDbRetry(async () => {
+      const sql = getSql();
+      await sql`
+        CREATE TABLE IF NOT EXISTS scenarios (
+          id UUID PRIMARY KEY,
+          workload_name TEXT NOT NULL,
+          users INTEGER NOT NULL,
+          recommended_service_model TEXT NOT NULL,
+          recommended_deployment_model TEXT NOT NULL,
+          estimated_monthly_total_inr DOUBLE PRECISION NOT NULL,
+          workload_json JSONB NOT NULL,
+          estimate_json JSONB NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+    })
+      .then(() => {
+        tableInitialized = true;
+      })
+      .finally(() => {
+        tableInitPromise = null;
+      });
+  }
+  await tableInitPromise;
 }

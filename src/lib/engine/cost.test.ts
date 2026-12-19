@@ -227,3 +227,60 @@ test("Invalid inputs and numerical edge cases throw descriptive RangeErrors", ()
     RangeError
   );
 });
+
+test("Mixed Reserved + On-Demand plan optimizes burst savings on E-commerce curve", () => {
+  const ecomCurve = [
+    12, 6.5, 3.5, 2, 2, 3, 6.5, 14, 24, 30, 42, 68, 85, 78, 46, 32, 38, 58, 92,
+    118.5, 110, 74, 42, 24,
+  ];
+  const result = estimateWorkloadCosts(
+    makeWorkload({
+      users: 12000,
+      hourlyTraffic: ecomCurve,
+      storageGB: 400,
+      monthlyDataTransferGB: 1800,
+    })
+  );
+  assert.equal(result.mixedPlan.reservedBaseInstances, 1);
+  assert.equal(result.mixedPlan.tierLabel, "IaaS Small");
+  assert.equal(result.mixedPlan.reservedComputeInr, 1728);
+  assert.equal(result.mixedPlan.ondemandBurstComputeInr, 720);
+  assert.equal(result.mixedPlan.totalMonthlyInr, 12248);
+  assert.equal(result.mixedPlan.savingsVsBestSingleIaaSInr, 1008);
+});
+
+test("On-premise break-even returns recovery months when cheaper monthly, or null when unrecoverable", () => {
+  const ecomCurve = [
+    12, 6.5, 3.5, 2, 2, 3, 6.5, 14, 24, 30, 42, 68, 85, 78, 46, 32, 38, 58, 92,
+    118.5, 110, 74, 42, 24,
+  ];
+  const ecom = estimateWorkloadCosts(
+    makeWorkload({
+      users: 12000,
+      hourlyTraffic: ecomCurve,
+      storageGB: 400,
+      monthlyDataTransferGB: 1800,
+    })
+  );
+  assert.equal(ecom.onPremiseBreakEven.breakEvenMonths, 526.32);
+
+  // When cloud compute <= ₹3,000 maintenance (e.g. Reserved Small = ₹1,728), CapEx never recovers
+  const unrecoverable = estimateWorkloadCosts(
+    makeWorkload({
+      users: 3500,
+      storageGB: 250,
+      monthlyDataTransferGB: 600,
+    })
+  );
+  assert.equal(unrecoverable.onPremiseBreakEven.breakEvenMonths, null);
+
+  // Exact zero-savings boundary (Reserved Medium = ₹3,456 > 3000? Let's test fractional zero-diff: SaaS 20 users = ₹3,000 == ₹3,000 maintenance with fractional storage 0.1 + 0.2)
+  const exactZeroDiff = estimateWorkloadCosts(
+    makeWorkload({
+      users: 20,
+      storageGB: 0.1 + 0.2,
+      monthlyDataTransferGB: 0,
+    })
+  );
+  assert.equal(exactZeroDiff.onPremiseBreakEven.breakEvenMonths, null);
+});

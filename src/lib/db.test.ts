@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { isValidScenarioId } from "./scenarios";
 import {
   DatabaseNotConfiguredError,
   getDatabaseUrl,
@@ -65,10 +66,25 @@ test("Transient DB retry retries connect timeouts cleanly and avoids retrying no
   assert.equal(fatalAttempts, 1);
 });
 
-test("Database log sanitizer redacts Postgres credentials", () => {
+test("Database log sanitizer redacts Postgres credentials even when password contains @", () => {
   const raw =
     "Error connecting to postgresql://user_abc:super_secret@ep-test.neon.tech/neondb";
   const cleaned = sanitizeDbErrorForLog(new Error(raw));
   assert.equal(cleaned.includes("super_secret"), false);
   assert.equal(cleaned.includes("postgresql://[redacted]@ep-test.neon.tech"), true);
+
+  const atPasswordRaw =
+    "Error connecting to postgresql://user_abc:p@ssw0rd@ep-test.neon.tech/neondb";
+  const atCleaned = sanitizeDbErrorForLog(new Error(atPasswordRaw));
+  assert.equal(atCleaned.includes("p@ssw0rd"), false);
+  assert.equal(atCleaned.includes("postgresql://[redacted]@ep-test.neon.tech"), true);
+});
+
+test("Scenario ID UUID validator trims and enforces UUID format", () => {
+  assert.equal(
+    isValidScenarioId(" 72bd62a3-4898-453b-ac94-7ae8452db9ae "),
+    true
+  );
+  assert.equal(isValidScenarioId("sample-internal-portal"), false);
+  assert.equal(isValidScenarioId("not-a-uuid"), false);
 });

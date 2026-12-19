@@ -42,3 +42,14 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .neon
+
+# local media & presentation deliverables (never commit binary assets)
+*.pdf
+*.mp4
+*.mov
+*.mp3
+*.png
+*.jpg
+*.jpeg
+*.webp
+!public/**

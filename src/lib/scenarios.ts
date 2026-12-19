@@ -92,6 +92,7 @@ export async function listScenarios(
   limit = 50
 ): Promise<SavedScenarioRecord[]> {
   await ensureScenariosTable();
+  const safeLimit = Math.max(1, Math.min(100, Math.trunc(limit)));
 
   const rows = await withDbRetry(() => {
     const sql = getSql();
@@ -108,7 +109,7 @@ export async function listScenarios(
         created_at
       FROM scenarios
       ORDER BY created_at DESC
-      LIMIT ${limit}
+      LIMIT ${safeLimit}
     `;
   });
 
@@ -128,7 +129,8 @@ export async function listScenarios(
 export async function getScenarioById(
   id: string
 ): Promise<SavedScenarioRecord | null> {
-  if (!isValidScenarioId(id)) {
+  const trimmedId = id.trim();
+  if (!isValidScenarioId(trimmedId)) {
     return null;
   }
   await ensureScenariosTable();
@@ -147,7 +149,7 @@ export async function getScenarioById(
         estimate_json,
         created_at
       FROM scenarios
-      WHERE id = ${id}::uuid
+      WHERE id = ${trimmedId}::uuid
       LIMIT 1
     `;
   });
@@ -169,7 +171,8 @@ export async function getScenarioById(
 }
 
 export async function deleteScenarioById(id: string): Promise<boolean> {
-  if (!isValidScenarioId(id)) {
+  const trimmedId = id.trim();
+  if (!isValidScenarioId(trimmedId)) {
     return false;
   }
   await ensureScenariosTable();
@@ -178,7 +181,7 @@ export async function deleteScenarioById(id: string): Promise<boolean> {
     const sql = getSql();
     return sql`
       DELETE FROM scenarios
-      WHERE id = ${id}::uuid
+      WHERE id = ${trimmedId}::uuid
       RETURNING id::text
     `;
   });

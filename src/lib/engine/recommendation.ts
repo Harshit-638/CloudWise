@@ -200,7 +200,10 @@ export function recommendCloudModels(
           ? `Costs ${formatInr(candidate.breakdown.totalMonthlyInr)}/month and requires managing OS patches/security unnecessarily when OS control is not needed.`
           : `Slightly cheaper on compute (${formatInr(candidate.breakdown.totalMonthlyInr)}/month), but requires self-managing the OS when PaaS handles runtime operations.`;
     } else if (candidate.serviceModel === "SaaS") {
-      reason = `Per-user licensing (${formatInr(saas.totalMonthlyInr)}/month for ${workload.users.toLocaleString("en-IN")} users) is costlier than elastic compute for this user count and limits custom code.`;
+      reason =
+        saas.totalMonthlyInr >= winner.breakdown.totalMonthlyInr
+          ? `Per-user licensing (${formatInr(saas.totalMonthlyInr)}/month for ${workload.users.toLocaleString("en-IN")} users) is costlier than elastic compute for this user count and limits custom code.`
+          : `Costs ${formatInr(saas.totalMonthlyInr)}/month — within 5% of ${winner.serviceModel} (${formatInr(winner.breakdown.totalMonthlyInr)}/month), while PaaS avoids per-user seat licensing caps and preserves custom application flexibility.`;
     } else if (candidate.serviceModel === "PaaS") {
       reason = `Costs ${formatInr(paas.totalMonthlyInr)}/month compared to ${formatInr(winner.breakdown.totalMonthlyInr)}/month for ${winner.serviceModel}.`;
     }

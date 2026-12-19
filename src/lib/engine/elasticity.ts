@@ -51,6 +51,11 @@ export function simulateElasticity(
   hourlyTraffic: number[],
   modelId: ElasticityModelId = "iaas-small"
 ): ElasticitySimulationResult {
+  if (hourlyTraffic.length !== 24) {
+    throw new RangeError(
+      `Hourly traffic curve must contain exactly 24 values (received ${hourlyTraffic.length}).`
+    );
+  }
   const spec = getElasticityModelSpec(modelId);
   const effectiveCap = roundInr(
     spec.capacityRps * CLOUDWISE_CONFIG.targetUtilisation

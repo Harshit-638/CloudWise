@@ -420,8 +420,9 @@ export function estimateWorkloadCosts(
       storageMonthlyInr +
       transferMonthlyInr
   );
-  const monthlyNetOnPremSavings =
-    cheapestCloud.totalMonthlyInr - monthlyRecurringOnPremInr;
+  const monthlyNetOnPremSavings = roundInr(
+    cheapestCloud.totalMonthlyInr - monthlyRecurringOnPremInr
+  );
 
   const onPremiseBreakEven: OnPremiseBreakEven =
     monthlyNetOnPremSavings > 0

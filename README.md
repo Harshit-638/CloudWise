@@ -104,7 +104,7 @@ CloudWise connects to Neon PostgreSQL via `@neondatabase/serverless` (`src/lib/d
 
 ## 11. Synthetic Data Disclaimer
 
-All built-in workload templates (`Internal Portal`, `E-commerce App`), Traffic Shapes (`Steady`, `Business Hours`, `Evening Peak`), simulator presets (`Business Hours (Office App)`, `E-commerce App`, `High-Spike Burst`), and read-only sample scenarios (`src/lib/sample-scenarios.ts`) use **illustrative synthetic sample RPS curves** and do not represent real production or institutional telemetry.
+All built-in workload templates (`Internal Portal`, `E-commerce App`), Traffic Shapes (`Steady`, `Business Hours`, `Evening Peak`), simulator presets (`Business Hours (Office App)`, `E-commerce App`, `High-Spike Burst`), and read-only sample scenarios (`Internal Portal (Sample)`, `E-commerce App (Sample)`, and `Partner API Gateway (Sample)` in `src/lib/sample-scenarios.ts`) use **illustrative synthetic sample RPS curves** and do not represent real production or institutional telemetry.
 
 ## 12. Proof of Zero Cost
 
@@ -141,14 +141,14 @@ npx tsc --noEmit
 npm run build
 ```
 
-- Automated unit tests (`npm test`): **36 tests** covering workload validation (15 cases), cost engine & SaaS rate-card assumptions (10 cases), recommendation & elasticity logic (7 cases), and database config & transient retry/redaction handling (4 cases).
+- Automated unit tests (`npm test`): **41 tests** covering workload validation (15 cases), cost engine & SaaS/mixed/break-even assumptions (12 cases), recommendation & elasticity logic (9 cases), and database config, UUID checks & transient retry/redaction handling (5 cases).
 
 ## 15. Demo Walkthrough Checklist
 
 1. **Dashboard (`/`):** Verify hero (`Cloud costs, under control.`), compact default assumptions (`70%`, `1`, `1 hr`, `720 hrs`), workflows, read-only `Sample` cards, and your saved estimates section.
 2. **Cost Advisor (`/advisor`):** Test traffic presets (`Steady`, `Business Hours`, `Evening Peak`, `Custom 24-hour traffic` / `Fine-tune hourly traffic`), templates `Internal Portal` (`Private IaaS / On-Premise`, `Private Cloud`, `₹13,166.67`) and `E-commerce App` (`IaaS (Reserved)`, `Public Cloud`, `₹13,256`), sticky live preview, 5-model table, Mixed Plan (`₹12,248`), and Break-Even (`526.32 months`).
 3. **Elasticity Simulator (`/simulator`):** Switch presets (`Business Hours (Office App)`, `E-commerce App`, `High-Spike Burst`) and instance types to inspect the 1-hour scale-up lag (`[12, 18]` on `E-commerce App`), hourly shortfall table, and monthly savings (`₹2,400/mo`).
-4. **Saved Estimates & Comparison (`/scenarios`, `/scenario/[id]`):** Compare read-only sample scenarios side by side or save custom estimates to Neon, share/copy `/scenario/[id]`, and export PDF via `Export PDF / Print report`.
+4. **Saved Estimates & Comparison (`/scenarios`, `/scenario/[id]`):** Compare read-only sample scenarios side by side or save custom estimates to Neon, share/copy `/scenario/[id]`, and export PDF via `Export PDF / Print` or `Export PDF / Print report`.
 5. **How We Decide & Health (`/how-we-decide`, `/health`):** Review core assumptions, sizing/delay formulas, 9-row rate card, service/deployment models, important limitations, and verify `GET /health` JSON (`roll_no`, `problem`, live `commit`).
 
 ## 16. AI Tools and Usage Declaration

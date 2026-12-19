@@ -161,3 +161,37 @@ test("runFullEstimate ties workload, cost, recommendation, and elasticity togeth
   assert.equal(estimate.configSnapshot.monthHours, 720);
   assert.equal(estimate.configSnapshot.targetUtilisation, 0.7);
 });
+
+test("5% PaaS tie-breaker overrides slightly cheaper Public Cloud and explains SaaS accurately", () => {
+  // 22 users + 5000 GB storage (₹10,000) + 2000 GB egress (₹10,000) = ₹20,000 shared overhead
+  // SaaS = ₹3,300 + ₹20,000 = ₹23,300 (strictly cheapest)
+  // Reserved IaaS = ₹3,456 + ₹20,000 = ₹23,456
+  // PaaS = ₹4,320 + ₹20,000 = ₹24,320 (+4.38% <= 5% -> PaaS wins via Rule 3 tie-breaker)
+  const workload = makeFlatWorkload(80, {
+    users: 22,
+    storageGB: 5000,
+    monthlyDataTransferGB: 2000,
+    needsOSControl: false,
+    mustStayOnCampus: false,
+  });
+  const estimate = runFullEstimate(workload);
+  assert.equal(estimate.recommendation.recommendedServiceModel, "PaaS");
+  const saasRejection = estimate.recommendation.alternativesRejected.find(
+    (a) => a.model === "SaaS"
+  )!;
+  assert.equal(saasRejection.reason.includes("within 5%"), true);
+  assert.equal(saasRejection.reason.includes("costlier"), false);
+});
+
+test("Elasticity simulator enforces 24-hour curve length and calculates E-commerce lag accurately", () => {
+  assert.throws(() => simulateElasticity([10, 20], "iaas-small"), RangeError);
+  const ecomCurve = [
+    12, 6.5, 3.5, 2, 2, 3, 6.5, 14, 24, 30, 42, 68, 85, 78, 46, 32, 38, 58, 92,
+    118.5, 110, 74, 42, 24,
+  ];
+  const sim = simulateElasticity(ecomCurve, "iaas-small");
+  assert.deepEqual(sim.underProvisionedHours, [12, 18]);
+  assert.equal(sim.overProvisioningWastePercent, 37.5);
+  assert.equal(sim.scalingSavingsMonthlyInr, 2400);
+  assert.equal(sim.scalingSavingsPercent, 41.67);
+});

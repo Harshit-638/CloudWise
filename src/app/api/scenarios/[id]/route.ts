@@ -101,8 +101,17 @@ export async function DELETE(
         { status: 404 }
       );
     }
-    return NextResponse.json({ deleted: true, id }, { status: 200 });
+    return NextResponse.json(
+      { deleted: true, id },
+      {
+        status: 200,
+        headers: { "Cache-Control": "no-store, max-age=0" },
+      }
+    );
   } catch (error) {
+    if (error instanceof DatabaseNotConfiguredError) {
+      return NextResponse.json({ error: error.message }, { status: 503 });
+    }
     console.error("Failed to delete scenario:", sanitizeDbErrorForLog(error));
     if (isTransientDbError(error)) {
       return NextResponse.json(
