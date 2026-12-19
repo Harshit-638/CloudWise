@@ -67,7 +67,36 @@ async function ScenarioDetailContent({
     );
   }
 
-  const scenario = await getScenarioById(id);
+  let scenario = null;
+  let dbError: string | null = null;
+  try {
+    scenario = await getScenarioById(id);
+  } catch (error) {
+    dbError =
+      error instanceof Error
+        ? error.message
+        : "Database connection failed while fetching this scenario.";
+  }
+
+  if (dbError) {
+    return (
+      <section className="card-surface rounded-2xl border border-error/40 bg-surface p-8 text-center">
+        <AlertCircleIcon className="mx-auto size-8 text-error" />
+        <h1 className="mt-3 text-xl font-bold text-foreground">
+          Unable to Connect to Database
+        </h1>
+        <p className="mt-2 text-sm text-foreground-muted">{dbError}</p>
+        <Link
+          href="/scenarios"
+          className="mt-6 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground"
+        >
+          <span>Back to Saved Scenarios</span>
+          <ArrowRightIcon className="size-4" />
+        </Link>
+      </section>
+    );
+  }
+
   if (!scenario) {
     return (
       <section className="card-surface rounded-2xl border border-border bg-surface p-8 text-center">

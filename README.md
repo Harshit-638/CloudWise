@@ -2,37 +2,57 @@
 
 Individual hackathon project for **Fundamental Cloud Computing (25VA302)**.
 
-- **Problem Statement:** Problem 2 — CloudWise
-- **Student:** Harshit Sharma
-- **Roll Number:** `2500320100547`
-- **Repository:** https://github.com/Harshit-638/CloudWise
+## 1. Project Overview
 
-## Architecture Overview
+CloudWise helps developers, students, and IT teams compare cloud service models (**IaaS**, **PaaS**, **SaaS**) and deployment models (**Public**, **Private**, **Hybrid**, **Community**), estimate 720-hour monthly costs using a standardized rate card, understand why a specific model is recommended, and simulate 24-hour autoscaling elasticity under a 1-hour scale-up delay.
+
+## 2. Student & Problem Identification
+
+- **Student Name:** Harshit Sharma
+- **Roll Number:** `2500320100547`
+- **Problem Number:** `2` (`Problem 2 — CloudWise`)
+- **Subject:** Fundamental Cloud Computing (`25VA302`)
+
+## 3. Links & Deployment
+
+- **GitHub Repository:** https://github.com/Harshit-638/CloudWise
+- **Live Deployment URL:** *Pending Vercel Hobby deployment once `DATABASE_URL` and Vercel authorization are connected.*
+- **Health Endpoint URL:** `<deployment-url>/health` (local: `http://localhost:3000/health`)
+
+## 4. Architecture Diagram
 
 ```mermaid
 flowchart LR
-  User["Browser UI (App Router)"] --> Form["/advisor Workload Form"]
-  User --> Sim["/simulator 24h Elasticity"]
-  User --> Saved["/scenarios & /scenario/[id]"]
-  Form -->|"POST /api/estimate"| EstAPI["Estimate API Route"]
-  EstAPI --> Val["Validation (workload.ts)"]
-  EstAPI --> Cost["Cost Engine (720h)"]
-  EstAPI --> Rec["Recommendation Engine"]
-  EstAPI --> Elas["Elasticity Simulator (1h delay)"]
-  Form -->|"POST /api/scenarios"| ScenAPI["Scenarios API Route"]
-  Saved -->|"GET /api/scenarios/[id]"| ScenAPI
-  ScenAPI --> Neon[("Neon PostgreSQL")]
-  Health["GET /health"] --> Git["Env SHA / git rev-parse"]
+  Browser["Browser (Next.js App Router UI)"] -->|"Interactive Forms & Charts"| Pages["/ , /advisor , /simulator , /scenarios , /scenario/[id] , /how-we-decide"]
+  Pages -->|"POST /api/estimate"| EstAPI["Next.js Route Handler (/api/estimate)"]
+  EstAPI --> Validation["Workload Validation (workload.ts)"]
+  EstAPI --> Cost["720h Cost Engine (cost.ts)"]
+  EstAPI --> Rec["Recommendation Engine (recommendation.ts)"]
+  EstAPI --> Elas["24h Elasticity Simulator (elasticity.ts)"]
+  Pages -->|"GET / POST / DELETE /api/scenarios"| ScenAPI["Next.js Route Handlers (/api/scenarios, /api/scenarios/[id])"]
+  ScenAPI -->|"Parameterized SQL (@neondatabase/serverless)"| Neon[("Neon Serverless PostgreSQL")]
+  Health["GET /health"] -->|"VERCEL_GIT_COMMIT_SHA or git rev-parse"| Commit["Live Short Git SHA"]
 ```
 
-## Official Parameters (`src/config/cloudwise.ts`)
+Flow: **Browser → Next.js frontend → Next.js API routes → Cost/Recommendation/Elasticity engines → Neon PostgreSQL** (hosted on **Vercel Hobby** + **Neon Free Tier**).
 
-| Parameter | Value |
-| --- | --- |
-| Target Utilisation | `70%` (`0.70`) |
-| Minimum Instances | `1` |
-| Scale-Up Delay | `1 hour` |
-| Month Duration | `720 hours` (`30 × 24`) |
+## 5. Cloud Services Used by Layer
+
+| Layer | Technology / Service | Tier |
+| --- | --- | --- |
+| Presentation & Routing | Next.js App Router, React, TypeScript, Tailwind CSS | Open-source |
+| Compute / Hosting | Vercel Serverless / Node.js Runtime | Free / Hobby |
+| Database Persistence | Neon Serverless PostgreSQL (`@neondatabase/serverless`) | Free Tier |
+| Version Control | Git & GitHub (`Harshit-638/CloudWise`) | Free |
+
+## 6. Official Parameters & Rate-Card Modelling Rules
+
+Defined in `src/config/cloudwise.ts`:
+
+- **Target utilisation:** `70%` (`0.70`)
+- **Minimum instances:** `1`
+- **Scale-up delay:** `1 hour`
+- **Month duration:** `720 hours` (`30 × 24`)
 
 Instance sizing formula:
 
@@ -40,9 +60,7 @@ Instance sizing formula:
 max(1, ceil(requests_per_second / (instance_capacity * 0.70)))
 ```
 
-## Official Rate Card
-
-| Model | Price | Capacity |
+| Model | Rate | Capacity |
 | --- | --- | --- |
 | IaaS Small | `₹4/hour` | `100 RPS` (`70 RPS @ 70%`) |
 | IaaS Medium | `₹8/hour` | `200 RPS` (`140 RPS @ 70%`) |
@@ -50,39 +68,59 @@ max(1, ceil(requests_per_second / (instance_capacity * 0.70)))
 | Reserved IaaS | `40% discount` | All `720 hours` charged |
 | PaaS | `₹6/hour/instance` | `150 RPS` (`105 RPS @ 70%`) |
 | SaaS | `₹150/user/month` | Unlimited |
-| On-premise | `₹2,40,000` over `36` mos + `₹3,000/month` | `400 RPS` (`280 RPS @ 70%`) |
+| On-premise | `₹2,40,000 / 36 mos + ₹3,000/month` | `400 RPS` (`280 RPS @ 70%`) |
 | Storage | `₹2/GB/month` | — |
 | Data transfer out | `₹5/GB` | — |
 
-## Routes & API Endpoints
+**Rate-Card-Based Modelling Assumption:** Because the official rate card does not state that SaaS includes free storage or outbound bandwidth, CloudWise applies the official storage (`₹2/GB/month`) and outbound data transfer (`₹5/GB`) rates once across all five comparable models (`On-demand IaaS`, `Reserved IaaS`, `PaaS`, `SaaS`, and `On-premise`).
 
-- `/` — CloudWise dashboard (service models, deployment models, official parameters, quick actions)
-- `/advisor` — Workload input form, validation, 5-model cost comparison, recommendations, mixed Reserved+On-Demand plan, On-premise break-even analysis, save to Neon, and Print/PDF report export
-- `/simulator` — Interactive 24-hour elasticity simulator with 1-hour scale-up delay detection, waste %, and savings
-- `/scenarios` — Saved scenario list from Neon PostgreSQL with side-by-side 2-scenario comparison
-- `/scenario/[id]` — Shareable scenario report page (validates UUID and handles missing scenarios)
-- `/how-we-decide` — Transparent formulas, rate card, and recommendation decision tree
-- `POST /api/estimate` — Validates JSON workload and returns cost breakdown, recommendation, and elasticity timeline
-- `GET /api/scenarios`, `POST /api/scenarios` — List and persist scenarios in Neon PostgreSQL
-- `GET /api/scenarios/[id]`, `DELETE /api/scenarios/[id]` — Fetch or delete scenario by UUID
-- `GET /health` — Returns `{ "roll_no": "2500320100547", "problem": 2, "commit": "<short-sha|null>" }`
-
-## Environment & Neon Setup
-
-Copy `.env.example` to `.env.local` (never commit `.env*`):
+## 7. Setup Instructions
 
 ```bash
-DATABASE_URL="postgresql://user:password@ep-example.region.aws.neon.tech/neondb?sslmode=require"
+git clone https://github.com/Harshit-638/CloudWise.git
+cd CloudWise
+npm install
+cp .env.example .env.local
+# Add your Neon PostgreSQL DATABASE_URL in .env.local
+npm run dev
 ```
 
-The `scenarios` table is created automatically on first database request (`CREATE TABLE IF NOT EXISTS scenarios ...`). If `DATABASE_URL` is not set, CloudWise reports the missing configuration honestly without fake persistence.
+## 8. Environment Variables
 
-## Commands
+Defined in `.env.example` (no secrets committed):
+
+- `DATABASE_URL` — Neon PostgreSQL connection string (e.g. `postgresql://user:password@ep-example.region.aws.neon.tech/neondb?sslmode=require`)
+- `NEXT_PUBLIC_APP_URL` — Optional canonical URL (resolved automatically on Vercel)
+
+## 9. Database Configuration
+
+CloudWise connects to Neon PostgreSQL via `@neondatabase/serverless` (`src/lib/db.ts` & `src/lib/scenarios.ts`) and initializes the `scenarios` table automatically on first request (`CREATE TABLE IF NOT EXISTS scenarios ...`) using parameterized SQL queries and strict UUID validation. When `DATABASE_URL` is absent, `/scenarios` and `/api/scenarios` report missing configuration gracefully without fake persistence.
+
+## 10. API Endpoints
+
+- `GET /health` — Returns `{ "roll_no": "2500320100547", "problem": 2, "commit": "<7-char-sha|null>" }` using `VERCEL_GIT_COMMIT_SHA` in deployment or `git rev-parse --short=7 HEAD` locally.
+- `POST /api/estimate` — Validates workload JSON and returns 5-model cost breakdown, recommendation, and 24-hour elasticity timeline (`400` on invalid payload).
+- `GET /api/scenarios` — Lists saved scenarios from Neon PostgreSQL (or reports `{ configured: false }`).
+- `POST /api/scenarios` — Validates workload, recomputes estimate server-side, persists to Neon, and returns `{ id, sharePath, scenario }` (`503` if unconfigured).
+- `GET /api/scenarios/[id]`, `DELETE /api/scenarios/[id]` — Validates UUID (`400`), retrieves or deletes scenario (`404` if missing).
+
+## 11. Test Results
+
+Run locally:
 
 ```bash
-npm run dev
+npm test
 npm run lint
 npx tsc --noEmit
 npm run build
-npm start
 ```
+
+- Automated unit tests (`npm test`): **34 tests** covering workload validation (15 cases), cost engine & SaaS rate-card assumptions (10 cases), recommendation & elasticity logic (7 cases), and database config error handling (2 cases).
+
+## 12. AI Tools and Usage Declaration
+
+AI coding assistance was used as a pair-programming tool during implementation of UI components, TypeScript scaffolding, and unit test generation. All official CloudWise formulas, rate-card values, architectural choices, and verification checks were reviewed, tested, and validated directly in this repository.
+
+## 13. Own-Work Declaration
+
+I declare that this CloudWise project submission (`Problem 2 — CloudWise`, Roll Number `2500320100547`) represents my own academic work for Fundamental Cloud Computing (`25VA302`), using only the official course parameters and permitted free-tier technologies.

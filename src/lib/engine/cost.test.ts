@@ -122,7 +122,11 @@ test("PaaS hourly instance calculation scales 1 instance at a time (150 RPS @ 70
   assert.equal(paas.computeMonthlyInr, 6480);
 });
 
-test("SaaS user-based calculation charges ₹150/user/month with 0 extra storage/transfer", () => {
+test("SaaS user-based calculation charges ₹150/user/month plus uniform storage and transfer", () => {
+  // 40 users * 150 = 6000 compute
+  // 500 GB storage * 2 = 1000 storage
+  // 300 GB transfer * 5 = 1500 transfer
+  // Total = 8500
   const result = estimateWorkloadCosts(
     makeWorkload({
       users: 40,
@@ -132,9 +136,28 @@ test("SaaS user-based calculation charges ₹150/user/month with 0 extra storage
   );
   const saas = result.models.find((m) => m.modelId === "saas")!;
   assert.equal(saas.computeMonthlyInr, 6000);
-  assert.equal(saas.storageMonthlyInr, 0);
-  assert.equal(saas.transferMonthlyInr, 0);
-  assert.equal(saas.totalMonthlyInr, 6000);
+  assert.equal(saas.storageMonthlyInr, 1000);
+  assert.equal(saas.transferMonthlyInr, 1500);
+  assert.equal(saas.totalMonthlyInr, 8500);
+});
+
+test("All five models apply identical storage and transfer charges once", () => {
+  const result = estimateWorkloadCosts(
+    makeWorkload({
+      users: 12,
+      storageGB: 80,
+      monthlyDataTransferGB: 60,
+    })
+  );
+  assert.equal(result.models.length, 5);
+  for (const model of result.models) {
+    assert.equal(model.storageMonthlyInr, 160);
+    assert.equal(model.transferMonthlyInr, 300);
+    assert.equal(
+      model.totalMonthlyInr,
+      Math.round((model.computeMonthlyInr + 160 + 300) * 100) / 100
+    );
+  }
 });
 
 test("On-premise amortization scales by 400 RPS @ 70% (280 RPS) without mixing raw CapEx", () => {
@@ -157,7 +180,7 @@ test("On-premise amortization scales by 400 RPS @ 70% (280 RPS) without mixing r
 });
 
 test("Storage (₹2/GB) and Transfer (₹5/GB) calculations and cheapest option detection", () => {
-  // Small team of 5 users -> SaaS = ₹750/mo vs Reserved IaaS = 1728 + 200 + 500 = ₹2,428/mo
+  // Small team of 5 users -> SaaS = 750 + 200 + 500 = ₹1,450/mo vs Reserved IaaS = 1728 + 200 + 500 = ₹2,428/mo
   const result = estimateWorkloadCosts(
     makeWorkload({
       users: 5,
@@ -166,11 +189,16 @@ test("Storage (₹2/GB) and Transfer (₹5/GB) calculations and cheapest option 
     })
   );
   const onDemand = result.models.find((m) => m.modelId === "iaas-ondemand")!;
+  const saas = result.models.find((m) => m.modelId === "saas")!;
   assert.equal(onDemand.storageMonthlyInr, 200);
   assert.equal(onDemand.transferMonthlyInr, 500);
   assert.equal(onDemand.totalMonthlyInr, 2880 + 200 + 500);
+  assert.equal(saas.computeMonthlyInr, 750);
+  assert.equal(saas.storageMonthlyInr, 200);
+  assert.equal(saas.transferMonthlyInr, 500);
+  assert.equal(saas.totalMonthlyInr, 1450);
   assert.equal(result.cheapestOverall.modelId, "saas");
-  assert.equal(result.cheapestOverall.totalMonthlyInr, 750);
+  assert.equal(result.cheapestOverall.totalMonthlyInr, 1450);
 });
 
 test("Invalid inputs and numerical edge cases throw descriptive RangeErrors", () => {

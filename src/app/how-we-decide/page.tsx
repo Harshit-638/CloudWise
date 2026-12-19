@@ -174,7 +174,7 @@ export default function HowWeDecidePage() {
                   ₹{RATE_CARD.saas.monthlyPricePerUserInr}/user/month
                 </td>
                 <td className="py-2.5 pl-3 text-foreground-muted">
-                  Unlimited RPS (storage & egress bundled)
+                  Unlimited RPS (plus rate-card storage & transfer)
                 </td>
               </tr>
               <tr>
@@ -196,7 +196,7 @@ export default function HowWeDecidePage() {
                   ₹{RATE_CARD.storagePerGbMonthInr}/GB/month
                 </td>
                 <td className="py-2.5 pl-3 text-foreground-muted">
-                  Applied to IaaS, PaaS, On-premise
+                  Applied once across all 5 models (rate-card assumption)
                 </td>
               </tr>
               <tr>
@@ -207,7 +207,7 @@ export default function HowWeDecidePage() {
                   ₹{RATE_CARD.dataTransferOutPerGbInr}/GB
                 </td>
                 <td className="py-2.5 pl-3 text-foreground-muted">
-                  Applied to IaaS, PaaS, On-premise
+                  Applied once across all 5 models (rate-card assumption)
                 </td>
               </tr>
             </tbody>

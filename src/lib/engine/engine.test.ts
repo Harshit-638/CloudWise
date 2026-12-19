@@ -62,11 +62,11 @@ test("720-hour cost calculation matches official rate card exactly on flat 70 RP
   assert.equal(paas.computeMonthlyInr, 4320);
   assert.equal(paas.totalMonthlyInr, 4440);
 
-  // SaaS 100 users * ₹150 = ₹15,000 (storage & transfer bundled = 0)
+  // SaaS 100 users * ₹150 = ₹15,000 compute + ₹20 storage + ₹100 transfer = ₹15,120
   assert.equal(saas.computeMonthlyInr, 15000);
-  assert.equal(saas.storageMonthlyInr, 0);
-  assert.equal(saas.transferMonthlyInr, 0);
-  assert.equal(saas.totalMonthlyInr, 15000);
+  assert.equal(saas.storageMonthlyInr, 20);
+  assert.equal(saas.transferMonthlyInr, 100);
+  assert.equal(saas.totalMonthlyInr, 15120);
 
   // On-premise: 1 server (400 RPS @ 70% = 280 RPS) = 240000/36 + 3000 = 9666.67 + 120 = 9786.67
   assert.equal(onPrem.computeMonthlyInr, 9666.67);
@@ -113,12 +113,12 @@ test("Small team workload recommends SaaS when SaaS is cheapest", () => {
     needsOSControl: false,
     mustStayOnCampus: false,
   });
-  // SaaS = 8 * 150 = ₹1,200 vs Reserved IaaS = 1728 + 100 + 250 = ₹2,078
+  // SaaS = 8 * 150 + 100 + 250 = ₹1,550 vs Reserved IaaS = 1728 + 100 + 250 = ₹2,078
   const cost = estimateWorkloadCosts(workload);
   const rec = recommendCloudModels(workload, cost);
 
   assert.equal(rec.recommendedServiceModel, "SaaS");
-  assert.equal(rec.estimatedMonthlyTotalInr, 1200);
+  assert.equal(rec.estimatedMonthlyTotalInr, 1550);
 });
 
 test("Elasticity simulator detects 1-hour scale-up delay shortfall hours and savings", () => {

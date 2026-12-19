@@ -297,7 +297,7 @@ export function EstimateResults({
 
         <div className="mt-5 rounded-xl border border-border-subtle bg-surface-muted/50 p-4">
           <h3 className="text-xs font-bold uppercase tracking-wider text-foreground-muted">
-            Calculation Assumptions & Anti-Double-Counting Notes
+            Rate-Card-Based Modelling Assumptions
           </h3>
           <ul className="mt-2 space-y-1 text-xs leading-5 text-foreground-muted">
             {costEstimate.assumptions.map((note) => (

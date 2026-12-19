@@ -344,10 +344,12 @@ export function estimateWorkloadCosts(
     peakInstances: 1,
     averageInstances: 1,
     computeMonthlyInr: saasCompute,
-    storageMonthlyInr: 0,
-    transferMonthlyInr: 0,
-    totalMonthlyInr: saasCompute,
-    assumptionNote: `₹${RATE_CARD.saas.monthlyPricePerUserInr}/user/month × ${workload.users.toLocaleString("en-IN")} users. Storage & egress are bundled in the SaaS subscription to avoid double counting.`,
+    storageMonthlyInr,
+    transferMonthlyInr,
+    totalMonthlyInr: roundInr(
+      saasCompute + storageMonthlyInr + transferMonthlyInr
+    ),
+    assumptionNote: `Rate-card-based modelling assumption: ₹${RATE_CARD.saas.monthlyPricePerUserInr}/user/month × ${workload.users.toLocaleString("en-IN")} users plus official storage (₹${RATE_CARD.storagePerGbMonthInr}/GB/mo) and outbound transfer (₹${RATE_CARD.dataTransferOutPerGbInr}/GB) applied once.`,
   };
 
   // 5. On-premise
@@ -456,8 +458,8 @@ export function estimateWorkloadCosts(
     assumptions: [
       `Standard billing horizon is ${CLOUDWISE_CONFIG.monthHours} hours/month (30 days × 24 hours).`,
       `Required instances per hour follow max(1, ceil(RPS / (capacity × ${CLOUDWISE_CONFIG.targetUtilisation.toFixed(2)}))).`,
-      `Storage (₹${RATE_CARD.storagePerGbMonthInr}/GB/mo) and outbound transfer (₹${RATE_CARD.dataTransferOutPerGbInr}/GB) apply uniformly to IaaS, PaaS, and On-premise infrastructure.`,
-      `SaaS (₹${RATE_CARD.saas.monthlyPricePerUserInr}/user/mo) bundles storage and data transfer in the per-seat subscription to avoid double counting.`,
+      `Rate-card-based modelling assumption: storage (₹${RATE_CARD.storagePerGbMonthInr}/GB/mo) and outbound data transfer (₹${RATE_CARD.dataTransferOutPerGbInr}/GB) are added separately once to all five comparable options (On-demand IaaS, Reserved IaaS, PaaS, SaaS, and On-premise).`,
+      `SaaS compute equals users × ₹${RATE_CARD.saas.monthlyPricePerUserInr}/month; since the official rate card does not specify free storage or bandwidth for SaaS, storage and transfer charges are added uniformly rather than assumed bundled.`,
       `On-demand IaaS and Reserved IaaS automatically select the lowest-cost tier among Small (100 RPS), Medium (200 RPS), and Large (400 RPS).`,
     ],
   };

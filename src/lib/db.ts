@@ -24,6 +24,19 @@ export function getSql() {
   if (!url) {
     throw new DatabaseNotConfiguredError();
   }
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(
+      "Invalid DATABASE_URL format. Expected a valid postgresql:// connection string."
+    );
+  }
+  if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") {
+    throw new Error(
+      "Invalid DATABASE_URL protocol. Expected postgres:// or postgresql://."
+    );
+  }
   return neon(url);
 }
 
