@@ -6,9 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsc --strict --module commonjs --moduleResolution node --target es2022 --esModuleInterop --outDir .tmp-tests src/lib/validation/workload.test.ts src/lib/engine/engine.test.ts && node --test .tmp-tests/lib/validation/workload.test.js .tmp-tests/lib/engine/engine.test.js"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

@@ -12,6 +12,55 @@ export const CLOUDWISE_CONFIG = {
   monthHours: 720,
 } as const;
 
+export const DAYS_PER_MONTH = CLOUDWISE_CONFIG.monthHours / 24;
+
+/**
+ * Official CloudWise / ABES rate card (INR).
+ * Identical for all students — do not create personal variants.
+ */
+export const RATE_CARD = {
+  iaasTiers: [
+    {
+      id: "iaas-small",
+      label: "IaaS Small",
+      hourlyPriceInr: 4,
+      capacityRps: 100,
+    },
+    {
+      id: "iaas-medium",
+      label: "IaaS Medium",
+      hourlyPriceInr: 8,
+      capacityRps: 200,
+    },
+    {
+      id: "iaas-large",
+      label: "IaaS Large",
+      hourlyPriceInr: 16,
+      capacityRps: 400,
+    },
+  ],
+  reservedIaaSDiscount: 0.4,
+  paas: {
+    label: "PaaS",
+    hourlyPriceInr: 6,
+    capacityRps: 150,
+  },
+  saas: {
+    label: "SaaS",
+    monthlyPricePerUserInr: 150,
+    capacityRps: null,
+  },
+  onPremise: {
+    label: "On-premise",
+    hardwareCapexInr: 240_000,
+    amortizationMonths: 36,
+    monthlyMaintenanceInr: 3_000,
+    capacityRps: 400,
+  },
+  storagePerGbMonthInr: 2,
+  dataTransferOutPerGbInr: 5,
+} as const;
+
 export const PROJECT_INFO = {
   name: "CloudWise",
   title: "Intelligent Cloud Service Model & Cost Advisor",
@@ -23,7 +72,7 @@ export const PROJECT_INFO = {
   problemStatement: `Problem ${CLOUDWISE_CONFIG.problem} — CloudWise`,
   subject: "Fundamental Cloud Computing (25VA302)",
   subjectCode: "25VA302",
-  stage: "Step 2 — Dashboard Foundation",
+  stage: "Problem 2 — Complete Advisor",
   repositoryUrl: "https://github.com/Harshit-638/CloudWise",
 } as const;
 
@@ -79,28 +128,24 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: "Cost Advisor",
     href: "/advisor",
     description: "Workload input, cost comparison, and model recommendation",
-    stageLabel: "Active",
   },
   {
     id: "simulator",
     label: "Elasticity Simulator",
     href: "/simulator",
     description: "24-hour demand curve and autoscaling instance timeline",
-    stageLabel: "Planned",
   },
   {
     id: "scenarios",
     label: "Saved Scenarios",
     href: "/scenarios",
     description: "Persisted Neon PostgreSQL runs and side-by-side comparison",
-    stageLabel: "Planned",
   },
   {
     id: "how-we-decide",
     label: "How We Decide",
     href: "/how-we-decide",
     description: "Transparent scoring rules, formulas, and assumptions",
-    stageLabel: "Planned",
   },
 ];
 

@@ -332,3 +332,58 @@ export function validateWorkloadDraft(
     summary: [],
   };
 }
+
+/**
+ * Validates an arbitrary JSON request body for REST APIs (`POST /api/estimate`,
+ * `POST /api/scenarios`) by normalizing primitives into `WorkloadDraft` without
+ * coercing invalid types or missing values.
+ */
+export function validateWorkloadJsonPayload(
+  payload: unknown
+): WorkloadValidationResult {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return {
+      valid: false,
+      fieldErrors: { workloadName: "Request body must be a JSON object." },
+      hourlyErrors: {},
+      summary: [
+        {
+          field: "workloadName",
+          targetId: "workload-name",
+          label: "Payload",
+          message: "Request body must be a JSON object.",
+        },
+      ],
+    };
+  }
+
+  const obj = payload as Record<string, unknown>;
+
+  const toText = (val: unknown): string => {
+    if (typeof val === "string") return val;
+    if (typeof val === "number") return Number.isFinite(val) ? String(val) : "NaN";
+    return "";
+  };
+
+  const toBoolChoice = (val: unknown): YesNoChoice => {
+    if (val === true || val === "yes") return "yes";
+    if (val === false || val === "no") return "no";
+    return "";
+  };
+
+  const rawHours = Array.isArray(obj.hourlyTraffic)
+    ? obj.hourlyTraffic.map((item) => toText(item))
+    : [];
+
+  const draft: WorkloadDraft = {
+    workloadName: typeof obj.workloadName === "string" ? obj.workloadName : "",
+    users: toText(obj.users),
+    hourlyTraffic: rawHours,
+    storageGB: toText(obj.storageGB),
+    monthlyDataTransferGB: toText(obj.monthlyDataTransferGB),
+    needsOSControl: toBoolChoice(obj.needsOSControl),
+    mustStayOnCampus: toBoolChoice(obj.mustStayOnCampus),
+  };
+
+  return validateWorkloadDraft(draft);
+}
