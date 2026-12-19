@@ -79,7 +79,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: "Cost Advisor",
     href: "/advisor",
     description: "Workload input, cost comparison, and model recommendation",
-    stageLabel: "Next",
+    stageLabel: "Active",
   },
   {
     id: "simulator",
