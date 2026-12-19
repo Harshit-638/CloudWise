@@ -313,6 +313,242 @@ export function EstimateResults({
         </div>
       </section>
 
+      {/* Visual Cost Comparison Chart & IaaS Tier Comparison */}
+      <section
+        aria-labelledby="visual-cost-chart-heading"
+        className="card-surface rounded-2xl border border-border-subtle bg-surface p-6 sm:p-8"
+      >
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2
+              id="visual-cost-chart-heading"
+              className="text-lg font-bold tracking-tight text-foreground"
+            >
+              Visual Cost Breakdown (Compute + Storage + Transfer)
+            </h2>
+            <p className="text-xs text-foreground-muted">
+              Proportional monthly cost comparison across all five cloud and
+              on-premise options.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-foreground-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-sm bg-accent" />
+              Compute
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-sm bg-teal" />
+              Storage
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-sm bg-amber" />
+              Data Transfer
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-5 space-y-3">
+          {costEstimate.models.map((model) => {
+            const computePct =
+              maxTotal > 0
+                ? Math.round((model.computeMonthlyInr / maxTotal) * 100)
+                : 0;
+            const storagePct =
+              maxTotal > 0
+                ? Math.round((model.storageMonthlyInr / maxTotal) * 100)
+                : 0;
+            const transferPct =
+              maxTotal > 0
+                ? Math.round((model.transferMonthlyInr / maxTotal) * 100)
+                : 0;
+            const isCheapest =
+              model.modelId === costEstimate.cheapestOverall.modelId;
+
+            return (
+              <div key={model.modelId} className="space-y-1">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-foreground">
+                    {model.modelName}
+                    {isCheapest ? (
+                      <span className="ml-2 rounded bg-success-soft px-1.5 py-0.5 text-[10px] font-semibold text-success">
+                        Cheapest
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="font-mono font-bold text-foreground">
+                    {formatInr(model.totalMonthlyInr)}
+                  </span>
+                </div>
+                <div
+                  className="flex h-4 w-full overflow-hidden rounded-md border border-border-subtle bg-surface-muted"
+                  role="img"
+                  aria-label={`${model.modelName}: compute ${formatInr(model.computeMonthlyInr)}, storage ${formatInr(model.storageMonthlyInr)}, transfer ${formatInr(model.transferMonthlyInr)}, total ${formatInr(model.totalMonthlyInr)}`}
+                >
+                  {model.computeMonthlyInr > 0 ? (
+                    <div
+                      className="h-full bg-accent"
+                      style={{ width: `${Math.max(1, computePct)}%` }}
+                      title={`Compute: ${formatInr(model.computeMonthlyInr)}`}
+                    />
+                  ) : null}
+                  {model.storageMonthlyInr > 0 ? (
+                    <div
+                      className="h-full bg-teal"
+                      style={{ width: `${Math.max(1, storagePct)}%` }}
+                      title={`Storage: ${formatInr(model.storageMonthlyInr)}`}
+                    />
+                  ) : null}
+                  {model.transferMonthlyInr > 0 ? (
+                    <div
+                      className="h-full bg-amber"
+                      style={{ width: `${Math.max(1, transferPct)}%` }}
+                      title={`Data Transfer: ${formatInr(model.transferMonthlyInr)}`}
+                    />
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* IaaS Small / Medium / Large Tier Comparison */}
+        <div className="mt-6 grid gap-4 border-t border-border-subtle pt-5 md:grid-cols-2">
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground-muted">
+              On-Demand IaaS Compute by VM Size
+            </h3>
+            <div className="mt-2.5 grid grid-cols-3 gap-2">
+              {costEstimate.iaasTierComparison.onDemandTiers.map((tier) => (
+                <div
+                  key={tier.tierId}
+                  className="rounded-lg border border-border-subtle bg-surface-muted/40 p-2.5 text-xs"
+                >
+                  <p className="font-semibold text-foreground">
+                    {tier.tierLabel}
+                  </p>
+                  <p className="font-mono text-[11px] text-foreground-muted">
+                    {tier.capacityRps} RPS · ₹{tier.hourlyPriceInr}/hr
+                  </p>
+                  <p className="mt-1 font-mono font-bold text-accent">
+                    {formatInr(tier.monthlyComputeInr)}
+                  </p>
+                  <p className="text-[10px] text-foreground-muted">
+                    Peak: {tier.peakInstances} inst
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground-muted">
+              Reserved IaaS Compute by VM Size (40% off · 720h)
+            </h3>
+            <div className="mt-2.5 grid grid-cols-3 gap-2">
+              {costEstimate.iaasTierComparison.reservedTiers.map((tier) => (
+                <div
+                  key={tier.tierId}
+                  className="rounded-lg border border-border-subtle bg-surface-muted/40 p-2.5 text-xs"
+                >
+                  <p className="font-semibold text-foreground">
+                    {tier.tierLabel}
+                  </p>
+                  <p className="font-mono text-[11px] text-foreground-muted">
+                    {tier.capacityRps} RPS · ₹{tier.hourlyPriceInr}/hr
+                  </p>
+                  <p className="mt-1 font-mono font-bold text-accent">
+                    {formatInr(tier.monthlyComputeInr)}
+                  </p>
+                  <p className="text-[10px] text-foreground-muted">
+                    Committed: {tier.peakInstances} inst
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Detailed Breakdown Cards for Each of the 5 Options */}
+      <section aria-labelledby="detailed-breakdowns-heading" className="space-y-3">
+        <h2
+          id="detailed-breakdowns-heading"
+          className="text-lg font-bold tracking-tight text-foreground"
+        >
+          Detailed Breakdown by Service Option
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {costEstimate.models.map((model) => {
+            const isCheapest =
+              model.modelId === costEstimate.cheapestOverall.modelId;
+            return (
+              <article
+                key={model.modelId}
+                className={`card-surface flex flex-col rounded-2xl border bg-surface p-5 ${
+                  isCheapest ? "border-success/60" : "border-border-subtle"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground-muted">
+                      {model.category}
+                    </p>
+                    <h3 className="mt-0.5 text-base font-bold text-foreground">
+                      {model.modelName}
+                    </h3>
+                  </div>
+                  {isCheapest ? (
+                    <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
+                      Cheapest
+                    </span>
+                  ) : null}
+                </div>
+
+                <p className="mt-3 font-mono text-2xl font-bold text-foreground">
+                  {formatInr(model.totalMonthlyInr)}
+                  <span className="text-xs font-normal text-foreground-muted">
+                    /month
+                  </span>
+                </p>
+
+                <dl className="mt-3 space-y-1.5 border-t border-border-subtle pt-3 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-foreground-muted">Compute</dt>
+                    <dd className="font-mono font-semibold text-foreground">
+                      {formatInr(model.computeMonthlyInr)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-foreground-muted">Storage</dt>
+                    <dd className="font-mono text-foreground">
+                      {formatInr(model.storageMonthlyInr)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-foreground-muted">Data Transfer</dt>
+                    <dd className="font-mono text-foreground">
+                      {formatInr(model.transferMonthlyInr)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-foreground-muted">
+                      Peak / Avg Instances
+                    </dt>
+                    <dd className="font-mono text-foreground">
+                      {model.peakInstances} / {model.averageInstances}
+                    </dd>
+                  </div>
+                </dl>
+
+                <p className="mt-3 border-t border-border-subtle pt-3 text-[11px] leading-5 text-foreground-muted">
+                  {model.assumptionNote}
+                </p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Optimization & Break-Even + Elasticity Snapshot */}
       <div className="grid gap-4 lg:grid-cols-3">
         <article className="card-surface rounded-2xl border border-border-subtle bg-surface p-5">

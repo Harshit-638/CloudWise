@@ -24,10 +24,17 @@ export function calculateRequiredInstances(
   requestsPerSecond: number,
   instanceCapacityRps: number
 ): number {
-  const safeRps = Math.max(0, requestsPerSecond);
+  if (!Number.isFinite(instanceCapacityRps) || instanceCapacityRps <= 0) {
+    throw new RangeError("Instance capacity must be a positive finite number.");
+  }
+  if (!Number.isFinite(requestsPerSecond) || requestsPerSecond < 0) {
+    throw new RangeError(
+      "Requests per second must be a non-negative finite number."
+    );
+  }
   const effectiveCapacity =
     instanceCapacityRps * CLOUDWISE_CONFIG.targetUtilisation;
-  const raw = Math.ceil(safeRps / effectiveCapacity);
+  const raw = Math.ceil(requestsPerSecond / effectiveCapacity);
   return Math.max(CLOUDWISE_CONFIG.minimumInstances, raw);
 }
 
@@ -35,9 +42,44 @@ export function calculateHourlyInstanceSeries(
   hourlyTraffic: number[],
   instanceCapacityRps: number
 ): number[] {
+  if (hourlyTraffic.length !== 24) {
+    throw new RangeError(
+      `Hourly traffic curve must contain exactly 24 values (received ${hourlyTraffic.length}).`
+    );
+  }
   return hourlyTraffic.map((rps) =>
     calculateRequiredInstances(rps, instanceCapacityRps)
   );
+}
+
+function assertValidWorkloadForCosting(workload: WorkloadInput): void {
+  if (!Number.isInteger(workload.users) || workload.users < 1) {
+    throw new RangeError("Users must be a positive whole integer.");
+  }
+  if (!Number.isFinite(workload.storageGB) || workload.storageGB < 0) {
+    throw new RangeError("Storage GB must be a non-negative finite number.");
+  }
+  if (
+    !Number.isFinite(workload.monthlyDataTransferGB) ||
+    workload.monthlyDataTransferGB < 0
+  ) {
+    throw new RangeError(
+      "Monthly outbound data transfer GB must be a non-negative finite number."
+    );
+  }
+  if (workload.hourlyTraffic.length !== 24) {
+    throw new RangeError(
+      `Hourly traffic curve must contain exactly 24 values (received ${workload.hourlyTraffic.length}).`
+    );
+  }
+  for (let h = 0; h < workload.hourlyTraffic.length; h++) {
+    const rps = workload.hourlyTraffic[h];
+    if (!Number.isFinite(rps) || rps < 0) {
+      throw new RangeError(
+        `Hourly traffic at hour ${h} must be a non-negative finite number.`
+      );
+    }
+  }
 }
 
 function calculateOnDemandIaaSOptions(
@@ -222,6 +264,8 @@ function calculateMixedIaaSPlan(
 export function estimateWorkloadCosts(
   workload: WorkloadInput
 ): CostEstimationResult {
+  assertValidWorkloadForCosting(workload);
+
   const storageMonthlyInr = roundInr(
     workload.storageGB * RATE_CARD.storagePerGbMonthInr
   );
