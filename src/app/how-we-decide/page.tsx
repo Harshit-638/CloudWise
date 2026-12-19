@@ -1,8 +1,6 @@
 import { StagePlaceholder } from "@/components/StagePlaceholder";
-import { CLOUDWISE_CONFIG } from "@/config/cloudwise";
+import { ROADMAP_PAGES } from "@/config/cloudwise";
 
 export default function HowWeDecidePage() {
-  return (
-    <StagePlaceholder item={CLOUDWISE_CONFIG.roadmapPages.howWeDecide} />
-  );
+  return <StagePlaceholder item={ROADMAP_PAGES.howWeDecide} />;
 }

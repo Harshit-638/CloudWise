@@ -4,15 +4,19 @@ import {
   ArrowRightIcon,
   CalculatorIcon,
   CloudIcon,
+  DatabaseIcon,
   GlobeIcon,
   LayersIcon,
   ServerIcon,
   ShieldIcon,
   UsersIcon,
 } from "@/components/Icons";
+import { SectionHeader } from "@/components/SectionHeader";
 import {
-  CLOUDWISE_CONFIG,
+  DEPLOYMENT_MODELS,
   OFFICIAL_PARAM_CARDS,
+  PROJECT_INFO,
+  SERVICE_MODELS,
   type DeploymentModelInfo,
   type ServiceModelInfo,
 } from "@/config/cloudwise";
@@ -80,9 +84,40 @@ function ResponsibilityBar({
   );
 }
 
-export default function DashboardPage() {
-  const { project } = CLOUDWISE_CONFIG;
+const QUICK_ACTIONS = [
+  {
+    id: "estimate",
+    title: "Create Cost Estimate",
+    description:
+      "Configure workload specs and preview how IaaS, PaaS, and SaaS compare across a 720-hour billing month.",
+    href: "/advisor",
+    cta: "Go to Cost Advisor",
+    badge: "Next Step",
+    Icon: CalculatorIcon,
+  },
+  {
+    id: "simulator",
+    title: "Open Elasticity Simulator",
+    description:
+      "Explore 24-hour demand scaling with the 70% target utilisation rule, 1-instance floor, and 1-hour scale-up lag.",
+    href: "/simulator",
+    cta: "Go to Simulator",
+    badge: "Planned",
+    Icon: ActivityIcon,
+  },
+  {
+    id: "scenarios",
+    title: "View Saved Scenarios",
+    description:
+      "Review persisted workload runs and compare configurations once Neon PostgreSQL storage is connected.",
+    href: "/scenarios",
+    cta: "Open Saved Scenarios",
+    badge: "Planned",
+    Icon: DatabaseIcon,
+  },
+] as const;
 
+export default function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* Hero Overview */}
@@ -93,21 +128,21 @@ export default function DashboardPage() {
               aria-hidden="true"
               className="size-1.5 rounded-full bg-accent"
             />
-            {project.problemStatement}
+            {PROJECT_INFO.problemStatement}
           </span>
           <span className="rounded-full border border-border bg-surface-muted px-3 py-1 text-foreground">
-            {project.stage}
+            {PROJECT_INFO.stage}
           </span>
           <span className="rounded-full border border-border-subtle px-3 py-1 font-mono text-foreground-muted">
-            25VA302
+            {PROJECT_INFO.subjectCode}
           </span>
         </div>
 
         <h1 className="mt-4 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          {project.title}
+          {PROJECT_INFO.title}
         </h1>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-foreground-muted sm:text-base">
-          {project.shortDescription}
+          {PROJECT_INFO.shortDescription}
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -116,7 +151,7 @@ export default function DashboardPage() {
             className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
           >
             <CalculatorIcon className="size-4" />
-            <span>Open Cost Advisor</span>
+            <span>Create Cost Estimate</span>
             <ArrowRightIcon className="size-4" />
           </Link>
           <Link
@@ -124,48 +159,38 @@ export default function DashboardPage() {
             className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
           >
             <ActivityIcon className="size-4" />
-            <span>Explore Elasticity Simulator</span>
+            <span>Open Elasticity Simulator</span>
           </Link>
         </div>
 
         <div className="mt-6 border-t border-border-subtle pt-4 text-xs text-foreground-muted">
-          Built by{" "}
+          Developed by{" "}
           <span className="font-semibold text-foreground">
-            {project.student}
+            {PROJECT_INFO.student}
           </span>{" "}
           · Roll Number{" "}
           <span className="font-mono font-medium text-foreground">
-            {project.rollNumber}
+            {PROJECT_INFO.rollNumber}
           </span>{" "}
-          · {project.subject}
+          · {PROJECT_INFO.subject}
         </div>
       </section>
 
       {/* Official Course Parameters */}
       <section aria-labelledby="parameters-heading">
-        <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2
-              id="parameters-heading"
-              className="text-lg font-bold tracking-tight text-foreground"
+        <SectionHeader
+          id="parameters-heading"
+          title="Official Simulation Parameters"
+          description="Single source of truth stored in src/config/cloudwise.ts and shared across every module."
+          action={
+            <Link
+              href="/health"
+              className="font-mono text-xs font-medium text-accent underline underline-offset-2 hover:text-accent-hover"
             >
-              Official Simulation Parameters
-            </h2>
-            <p className="text-sm text-foreground-muted">
-              Standard Problem 2 constants defined in{" "}
-              <code className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
-                src/config/cloudwise.ts
-              </code>
-              . Identical for every student.
-            </p>
-          </div>
-          <Link
-            href="/health"
-            className="text-xs font-mono font-medium text-accent underline underline-offset-2 hover:text-accent-hover"
-          >
-            View live /health JSON
-          </Link>
-        </div>
+              View live /health JSON
+            </Link>
+          }
+        />
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {OFFICIAL_PARAM_CARDS.map((param) => (
@@ -187,91 +212,59 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Quick Access */}
-      <section aria-labelledby="quick-access-heading">
-        <div className="mb-4">
-          <h2
-            id="quick-access-heading"
-            className="text-lg font-bold tracking-tight text-foreground"
-          >
-            Quick Access
-          </h2>
-          <p className="text-sm text-foreground-muted">
-            Jump directly into CloudWise’s two core advisory workflows (staged
-            across upcoming milestones).
-          </p>
-        </div>
+      {/* Quick Actions */}
+      <section aria-labelledby="quick-actions-heading">
+        <SectionHeader
+          id="quick-actions-heading"
+          title="Quick Actions"
+          description="Navigate directly to CloudWise workflows—each destination clearly indicates its implementation stage."
+        />
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <Link href="/advisor" className="group block rounded-2xl">
-            <article className="card-surface flex h-full flex-col rounded-2xl border border-border-subtle bg-surface p-6 transition-colors group-hover:border-accent">
-              <div className="flex items-start justify-between gap-3">
-                <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
-                  <CalculatorIcon className="size-5" />
-                </span>
-                <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-foreground-muted">
-                  Stages 2–4
-                </span>
-              </div>
-              <h3 className="mt-4 text-lg font-bold text-foreground group-hover:text-accent">
-                Cost Estimation
-              </h3>
-              <p className="mt-2 flex-1 text-sm leading-6 text-foreground-muted">
-                Capture workload specs, estimate 720-hour monthly cloud spend
-                across IaaS, PaaS, and SaaS, and receive an explainable service
-                and deployment recommendation.
-              </p>
-              <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
-                <span>Open Cost Advisor</span>
-                <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
-              </p>
-            </article>
-          </Link>
-
-          <Link href="/simulator" className="group block rounded-2xl">
-            <article className="card-surface flex h-full flex-col rounded-2xl border border-border-subtle bg-surface p-6 transition-colors group-hover:border-teal">
-              <div className="flex items-start justify-between gap-3">
-                <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-teal-soft text-teal">
-                  <ActivityIcon className="size-5" />
-                </span>
-                <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-foreground-muted">
-                  Stage 5
-                </span>
-              </div>
-              <h3 className="mt-4 text-lg font-bold text-foreground group-hover:text-teal">
-                Elasticity Simulation
-              </h3>
-              <p className="mt-2 flex-1 text-sm leading-6 text-foreground-muted">
-                Model a 24-hour traffic curve using the official 70% target
-                utilisation threshold, minimum floor of 1 instance, and 1-hour
-                scale-up delay to spot capacity lag before deployment.
-              </p>
-              <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-teal">
-                <span>Open Elasticity Simulator</span>
-                <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
-              </p>
-            </article>
-          </Link>
+        <div className="grid gap-4 md:grid-cols-3">
+          {QUICK_ACTIONS.map((action) => {
+            const Icon = action.Icon;
+            return (
+              <Link
+                key={action.id}
+                href={action.href}
+                className="group block rounded-2xl"
+              >
+                <article className="card-surface flex h-full flex-col rounded-2xl border border-border-subtle bg-surface p-6 transition-colors group-hover:border-accent">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                      <Icon className="size-5" />
+                    </span>
+                    <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-foreground-muted">
+                      {action.badge}
+                    </span>
+                  </div>
+                  <h3 className="mt-4 text-base font-bold text-foreground group-hover:text-accent">
+                    {action.title}
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-foreground-muted">
+                    {action.description}
+                  </p>
+                  <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
+                    <span>{action.cta}</span>
+                    <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+                  </p>
+                </article>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
       {/* Cloud Service Models */}
       <section aria-labelledby="service-models-heading">
-        <div className="mb-4">
-          <h2
-            id="service-models-heading"
-            className="text-lg font-bold tracking-tight text-foreground"
-          >
-            Cloud Service Models
-          </h2>
-          <p className="text-sm text-foreground-muted">
-            How management responsibility shifts from your team to the cloud
-            provider across IaaS, PaaS, and SaaS.
-          </p>
-        </div>
+        <SectionHeader
+          id="service-models-heading"
+          title="Cloud Service Models"
+          description="Compare how infrastructure and software responsibilities shift between your team and the provider."
+        />
 
         <div className="grid gap-4 lg:grid-cols-3">
-          {CLOUDWISE_CONFIG.serviceModels.map((model) => {
+          {SERVICE_MODELS.map((model) => {
             const Icon = getServiceIcon(model.id);
             const customerCount =
               model.id === "saas" ? 0 : model.managedByCustomer.length;
@@ -344,21 +337,14 @@ export default function DashboardPage() {
 
       {/* Cloud Deployment Models */}
       <section aria-labelledby="deployment-models-heading">
-        <div className="mb-4">
-          <h2
-            id="deployment-models-heading"
-            className="text-lg font-bold tracking-tight text-foreground"
-          >
-            Cloud Deployment Models
-          </h2>
-          <p className="text-sm text-foreground-muted">
-            Compare ownership, governance control, and cost structure across all
-            four standard deployment options.
-          </p>
-        </div>
+        <SectionHeader
+          id="deployment-models-heading"
+          title="Cloud Deployment Models"
+          description="Understand ownership, governance control, and cost trade-offs across all four deployment models."
+        />
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {CLOUDWISE_CONFIG.deploymentModels.map((model) => {
+          {DEPLOYMENT_MODELS.map((model) => {
             const Icon = getDeploymentIcon(model.id);
 
             return (

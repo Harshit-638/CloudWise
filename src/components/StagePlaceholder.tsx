@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
-  CLOUDWISE_CONFIG,
   OFFICIAL_PARAM_CARDS,
+  PROJECT_INFO,
   type StageRoadmapItem,
 } from "@/config/cloudwise";
 import { ArrowRightIcon } from "./Icons";
@@ -11,7 +11,7 @@ export function StagePlaceholder({ item }: { item: StageRoadmapItem }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
         <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-foreground">
-          {CLOUDWISE_CONFIG.project.problemStatement}
+          {PROJECT_INFO.problemStatement}
         </span>
         <span className="rounded-full bg-amber-soft px-2.5 py-1 text-amber">
           {item.stage}
@@ -28,12 +28,12 @@ export function StagePlaceholder({ item }: { item: StageRoadmapItem }) {
 
         <div className="mt-6 rounded-xl border border-border-subtle bg-surface-muted p-4 sm:p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">
-            Stage 1 Foundation Scope
+            Current Scope — Foundation Only
           </p>
           <p className="mt-1.5 text-sm leading-6 text-foreground">
-            This module is intentionally stubbed in Stage 1 so the project stays
-            clean and incremental. No mock calculations or fake database records
-            are shown here.
+            This route is intentionally prepared without the calculation engine,
+            simulator logic, or database persistence so each milestone ships
+            cleanly and honestly.
           </p>
           <p className="mt-2 text-xs text-foreground-muted">
             Planned commit checkpoint:{" "}

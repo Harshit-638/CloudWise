@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CLOUDWISE_CONFIG } from "@/config/cloudwise";
+import { NAV_ITEMS, PROJECT_INFO } from "@/config/cloudwise";
 import {
   ActivityIcon,
   BookOpenIcon,
@@ -45,10 +45,10 @@ function SidebarContent({
         <BrandMark className="size-9 shrink-0 text-accent" />
         <div className="min-w-0">
           <p className="truncate text-base font-bold tracking-tight text-foreground">
-            {CLOUDWISE_CONFIG.project.name}
+            {PROJECT_INFO.name}
           </p>
           <p className="truncate text-xs text-foreground-muted">
-            {CLOUDWISE_CONFIG.project.problemStatement}
+            {PROJECT_INFO.problemStatement}
           </p>
         </div>
       </div>
@@ -58,7 +58,7 @@ function SidebarContent({
           Navigation
         </p>
         <ul className="space-y-1">
-          {CLOUDWISE_CONFIG.navigation.map((item) => {
+          {NAV_ITEMS.map((item) => {
             const Icon = getNavIcon(item.id);
             const isActive =
               item.href === "/"
@@ -93,7 +93,7 @@ function SidebarContent({
         <div className="card-surface rounded-lg border border-border-subtle bg-surface-muted p-3 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold text-foreground">
-              {CLOUDWISE_CONFIG.project.stage}
+              {PROJECT_INFO.subjectCode} · Problem {PROJECT_INFO.problemNumber}
             </span>
             <Link
               href="/health"
@@ -106,18 +106,14 @@ function SidebarContent({
             <div className="flex justify-between gap-2">
               <dt>Student</dt>
               <dd className="truncate font-medium text-foreground">
-                {CLOUDWISE_CONFIG.project.student}
+                {PROJECT_INFO.student}
               </dd>
             </div>
             <div className="flex justify-between gap-2">
               <dt>Roll No</dt>
               <dd className="font-mono text-foreground">
-                {CLOUDWISE_CONFIG.project.rollNumber}
+                {PROJECT_INFO.rollNumber}
               </dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt>Subject</dt>
-              <dd className="font-mono text-foreground">25VA302</dd>
             </div>
           </dl>
         </div>
@@ -197,9 +193,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border-subtle bg-surface px-4 py-3 lg:hidden">
           <Link href="/" className="flex min-w-0 items-center gap-2.5">
             <BrandMark className="size-8 shrink-0 text-accent" />
-            <span className="truncate text-base font-bold tracking-tight text-foreground">
-              {CLOUDWISE_CONFIG.project.name}
-            </span>
+            <div className="min-w-0">
+              <span className="block truncate text-base font-bold tracking-tight text-foreground">
+                {PROJECT_INFO.name}
+              </span>
+              <span className="block truncate text-[11px] text-foreground-muted">
+                {PROJECT_INFO.problemStatement}
+              </span>
+            </div>
           </Link>
 
           <button
@@ -222,17 +223,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="mx-auto flex max-w-6xl flex-col gap-2 text-xs text-foreground-muted sm:flex-row sm:items-center sm:justify-between">
             <p>
               <strong className="font-semibold text-foreground">
-                {CLOUDWISE_CONFIG.project.name}
+                {PROJECT_INFO.name}
               </strong>{" "}
-              · {CLOUDWISE_CONFIG.project.subject} ·{" "}
-              {CLOUDWISE_CONFIG.project.student} (
-              <span className="font-mono">
-                {CLOUDWISE_CONFIG.project.rollNumber}
-              </span>
-              )
+              · {PROJECT_INFO.subject} · {PROJECT_INFO.student} (
+              <span className="font-mono">{PROJECT_INFO.rollNumber}</span>)
             </p>
-            <div className="flex items-center gap-4">
-              <span>{CLOUDWISE_CONFIG.project.problemStatement}</span>
+            <div className="flex flex-wrap items-center gap-4">
+              <span>{PROJECT_INFO.problemStatement}</span>
               <Link
                 href="/health"
                 className="font-mono font-medium text-accent underline underline-offset-2 hover:text-accent-hover"

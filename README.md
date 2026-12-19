@@ -5,35 +5,58 @@ Individual hackathon project for **Fundamental Cloud Computing (25VA302)**.
 - **Problem Statement:** Problem 2 — CloudWise
 - **Student:** Harshit Sharma
 - **Roll Number:** `2500320100547`
-- **Current Milestone:** Stage 1 — Foundation
+- **Repository:** https://github.com/Harshit-638/CloudWise
+- **Current Milestone:** Step 2 — GitHub Integration & Dashboard Foundation
 
 ## Official Parameters
 
-Defined in `src/config/cloudwise.ts` and shared identically by all students:
+Defined in `src/config/cloudwise.ts` (`CLOUDWISE_CONFIG`) as the single source of truth shared by all students:
 
-| Parameter | Value |
+| Key | Value |
 | --- | --- |
-| Target Utilisation | `70%` |
-| Minimum Instances | `1` |
-| Scale-Up Delay | `1 hour` |
-| Month Duration | `720 hours` |
+| `rollNo` | `"2500320100547"` |
+| `problem` | `2` |
+| `targetUtilisation` | `0.70` (70%) |
+| `minimumInstances` | `1` |
+| `scaleUpDelayHours` | `1` hour |
+| `monthHours` | `720` hours |
 
 ## Stack
 
 - Next.js App Router (TypeScript)
 - Tailwind CSS v4
 - Next.js Route Handlers (`GET /health`)
-- Neon PostgreSQL (planned for Stage 6)
+- Neon PostgreSQL (planned future step — not connected yet)
 - Vercel deployment (planned)
 
-## Routes (Stage 1)
+## Routes
 
-- `/` — Responsive CloudWise dashboard (service models, deployment models, official parameters, quick access)
-- `/advisor` — Stage 1 placeholder (planned Stages 2–4)
-- `/simulator` — Stage 1 placeholder (planned Stage 5)
-- `/scenarios` — Stage 1 placeholder (planned Stages 6–7)
-- `/how-we-decide` — Stage 1 placeholder (planned Stages 4 & 9)
-- `/health` — Returns JSON `{ "roll_no": "2500320100547", "problem": 2, "commit": "<short-sha|null>" }`
+- `/` — Responsive CloudWise dashboard (overview, official parameters, quick actions, IaaS/PaaS/SaaS cards, Public/Private/Hybrid/Community Cloud cards)
+- `/advisor` — Placeholder for Cost Advisor (next step)
+- `/simulator` — Placeholder for Elasticity Simulator (planned)
+- `/scenarios` — Empty state until Neon PostgreSQL persistence is added (planned)
+- `/how-we-decide` — Placeholder for transparent methodology & formulas (planned)
+- `/health` — Dynamic JSON health endpoint
+
+## Health Endpoint (`GET /health`)
+
+Returns:
+
+```json
+{
+  "roll_no": "2500320100547",
+  "problem": 2,
+  "commit": "<7-char-git-sha-or-null>"
+}
+```
+
+### Commit hash resolution & development fallback
+
+Implemented in `src/lib/git.ts` and evaluated per request (`await connection()` in Next.js 16 Cache Components):
+
+1. Checks deployment environment variables in order: `VERCEL_GIT_COMMIT_SHA`, `NEXT_PUBLIC_COMMIT_SHA`, `GIT_COMMIT_SHA`, `GITHUB_SHA`.
+2. **Development fallback:** If none are set, runs `git rev-parse --short=7 HEAD` locally.
+3. If neither source provides a valid hex SHA, returns `null` — never invents a commit hash.
 
 ## Commands
 

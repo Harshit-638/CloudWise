@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
-import { CLOUDWISE_CONFIG } from "@/config/cloudwise";
+import { PROJECT_INFO } from "@/config/cloudwise";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: `${CLOUDWISE_CONFIG.project.name} — ${CLOUDWISE_CONFIG.project.title}`,
-  description: CLOUDWISE_CONFIG.project.shortDescription,
+  title: `${PROJECT_INFO.name} — ${PROJECT_INFO.title}`,
+  description: PROJECT_INFO.shortDescription,
 };
 
 export default function RootLayout({
